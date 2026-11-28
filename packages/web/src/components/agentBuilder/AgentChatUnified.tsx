@@ -7,6 +7,7 @@ import ChatMessage from '../ChatMessage';
 import ScrollTopBottom from '../ScrollTopBottom';
 import useFollow from '../../hooks/useFollow';
 import { useAgentCore } from '../../hooks/useAgentCore';
+import { requestToResend, subscribeConnected } from '../../utils/agentIdentity';
 import { MODELS } from '../../hooks/useModel';
 import useFiles from '../../hooks/useFiles';
 import { AgentConfiguration } from 'generative-ai-use-cases';
@@ -140,6 +141,47 @@ Please respond as this agent with the specified behavior and personality.`;
     return accept.length > 0;
   }, [accept]);
 
+  const sendRequest = useCallback(
+    (content: string, files?: File[]) => {
+      const agentBuilderRuntime = getAgentBuilderRuntime();
+      if (!agentBuilderRuntime) {
+        throw new Error('No AgentBuilder runtime available');
+      }
+      // Use AgentCore's invokeAgentRuntime with MCP servers
+      invokeAgentRuntime(
+        agentBuilderRuntime.arn,
+        sessionId,
+        content,
+        'DEFAULT',
+        files,
+        'current-user',
+        agent.mcpServers,
+        agent.agentId,
+        modelId,
+        agent.codeExecutionEnabled ?? false,
+        agent.webSearchEnabled ?? false,
+        agent.gatewayEnabled ?? false
+      );
+    },
+    [agent, modelId, invokeAgentRuntime, getAgentBuilderRuntime, sessionId]
+  );
+
+  // When the user connects a service from the agent's link in another tab,
+  // send the request that needed it again (#1882)
+  useEffect(() => {
+    if (!agent?.gatewayEnabled) return;
+    return subscribeConnected(() => {
+      if (chatLoading) return;
+      const request = requestToResend(chatMessages);
+      if (!request) return;
+      try {
+        sendRequest(request);
+      } catch (error) {
+        console.error('Error sending the request again:', error);
+      }
+    });
+  }, [agent?.gatewayEnabled, chatLoading, chatMessages, sendRequest]);
+
   const handleSendMessage = useCallback(async () => {
     if (!chatContent.trim() || chatLoading) return;
 
@@ -148,11 +190,6 @@ Please respond as this agent with the specified behavior and personality.`;
     }
 
     try {
-      const agentBuilderRuntime = getAgentBuilderRuntime();
-      if (!agentBuilderRuntime) {
-        throw new Error('No AgentBuilder runtime available');
-      }
-
       console.log('Sending message with agent:', agent.name);
       console.log('Using sessionId:', sessionId);
       console.log('MCP servers count:', agent.mcpServers?.length || 0);
@@ -167,20 +204,7 @@ Please respond as this agent with the specified behavior and personality.`;
           ? uploadedFileObjects.map((uploadedFile) => uploadedFile.file)
           : undefined;
 
-      // Use AgentCore's invokeAgentRuntime with MCP servers
-      invokeAgentRuntime(
-        agentBuilderRuntime.arn,
-        sessionId,
-        chatContent,
-        'DEFAULT',
-        filesToSend,
-        'current-user',
-        agent.mcpServers,
-        agent.agentId,
-        modelId,
-        agent.codeExecutionEnabled ?? false,
-        agent.webSearchEnabled ?? false
-      );
+      sendRequest(chatContent, filesToSend);
 
       setChatContent('');
       clearFiles();
@@ -194,11 +218,9 @@ Please respond as this agent with the specified behavior and personality.`;
     chatContent,
     layout,
     agent,
-    modelId,
     chatLoading,
     setFollowing,
-    invokeAgentRuntime,
-    getAgentBuilderRuntime,
+    sendRequest,
     sessionId,
     uploadedFiles,
     clearFiles,

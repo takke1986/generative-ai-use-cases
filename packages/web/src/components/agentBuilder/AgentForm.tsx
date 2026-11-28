@@ -21,6 +21,7 @@ export interface AgentFormData {
   mcpServers: string[];
   codeExecutionEnabled: boolean;
   webSearchEnabled: boolean;
+  gatewayEnabled: boolean;
   isPublic: boolean;
   tags: string[];
 }
@@ -46,6 +47,10 @@ const AgentForm: React.FC<AgentFormProps> = ({
 }) => {
   const { t } = useTranslation();
   const { modelIds: availableModels, modelDisplayName } = MODELS;
+
+  // External services as the user, through the gateway (#1882)
+  const gatewayEnabledByDeployment =
+    import.meta.env.VITE_APP_AGENT_BUILDER_GATEWAY_ENABLED === 'true';
 
   // Web search is provisioned at deploy time, so hide the option when it is off
   const webSearchEnabledByDeployment =
@@ -84,6 +89,7 @@ const AgentForm: React.FC<AgentFormProps> = ({
     mcpServers: [],
     codeExecutionEnabled: false,
     webSearchEnabled: false,
+    gatewayEnabled: false,
     isPublic: false,
     tags: [],
   });
@@ -158,6 +164,7 @@ const AgentForm: React.FC<AgentFormProps> = ({
         mcpServers: initialData.mcpServers || [],
         codeExecutionEnabled: initialData.codeExecutionEnabled || false,
         webSearchEnabled: initialData.webSearchEnabled || false,
+        gatewayEnabled: initialData.gatewayEnabled || false,
         isPublic: initialData.isPublic || false,
         tags: initialData.tags || [],
       });
@@ -434,6 +441,41 @@ const AgentForm: React.FC<AgentFormProps> = ({
                 <p className="mt-1 text-xs text-gray-500">
                   {t('agent_builder.web_search_description')}
                 </p>
+              </div>
+            </div>
+          )}
+
+          {gatewayEnabledByDeployment && (
+            <div className="flex items-start space-x-3">
+              <input
+                type="checkbox"
+                id="gatewayEnabled"
+                checked={formData.gatewayEnabled}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    gatewayEnabled: e.target.checked,
+                  })
+                }
+                className="mt-1 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+              />
+              <div className="flex-1">
+                <label
+                  htmlFor="gatewayEnabled"
+                  className="block cursor-pointer text-sm font-medium text-gray-700">
+                  {t('agent_builder.enable_gateway')}
+                </label>
+                <p className="mt-1 text-xs text-gray-500">
+                  {t('agent_builder.gateway_description')}
+                </p>
+                {formData.gatewayEnabled &&
+                  (formData.webSearchEnabled ||
+                    formData.codeExecutionEnabled ||
+                    formData.mcpServers.length > 0) && (
+                    <p className="mt-2 rounded-md bg-yellow-50 p-2 text-xs text-yellow-700">
+                      {t('agent_builder.gateway_with_other_tools')}
+                    </p>
+                  )}
               </div>
             </div>
           )}

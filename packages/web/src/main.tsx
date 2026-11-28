@@ -13,6 +13,7 @@ import LandingPage from './pages/LandingPage';
 import Setting from './pages/Setting';
 import StatPage from './pages/StatPage.tsx';
 import AdminPage from './pages/AdminPage.tsx';
+import OAuthCallbackPage from './pages/OAuthCallbackPage.tsx';
 import ChatPage from './pages/ChatPage';
 import SharedChatPage from './pages/SharedChatPage';
 import SummarizePage from './pages/SummarizePage';
@@ -94,6 +95,11 @@ const routes: RouteObject[] = [
   {
     path: '/admin',
     element: <AdminPage />,
+  },
+  {
+    // A user's consent to an external service for agents (#1882)
+    path: '/oauth/callback',
+    element: <OAuthCallbackPage />,
   },
   {
     path: '/chat',

@@ -728,6 +728,50 @@ const envs: Record<string, Partial<StackInput>> = {
 };
 ```
 
+#### Using GitHub as the user
+
+Specifying `agentBuilderGitHubCredentialProviderArn` lets Agents use GitHub **as the user** (read only: the user's own profile, repositories, issues, pull requests and file contents). Users can choose whether each Agent uses GitHub.
+
+An AgentCore Gateway that takes the user's Cognito ID token is created and connected to the official GitHub MCP server (`https://api.githubcopilot.com/mcp`). AgentCore Identity keeps each user's GitHub token; GenU does not store it in its database.
+
+- The first time, the Agent returns a link (Connect) to connect to GitHub. After the user approves on GitHub, they come back to GenU (`/oauth/callback`) and the connection completes. The chat then sends the request again
+- When completing the connection, GenU has AgentCore Identity check that the user who started it is the one completing it (opening someone else's link does not connect their GitHub)
+
+**Preparation (administrator)**
+
+1. Create a GitHub App (no webhook is needed). Set the Repository permissions Contents, Issues, Pull requests and Metadata to Read-only
+2. With the GitHub App's Client ID and client secret, create a GitHub OAuth client in AgentCore Identity ("Add OAuth client" in the management console, or `aws bedrock-agentcore-control create-oauth2-credential-provider --credential-provider-vendor GithubOauth2`). Create it in the same Region as GenU (the Region of GenerativeAiUseCasesStack)
+3. Set the callback URL shown for the OAuth client as the Callback URL of the GitHub App
+4. Set the ARN of the OAuth client to `agentBuilderGitHubCredentialProviderArn` and deploy
+
+```typescript
+// parameter.ts
+const envs: Record<string, Partial<StackInput>> = {
+  dev: {
+    agentBuilderEnabled: true,
+    agentBuilderGitHubCredentialProviderArn:
+      'arn:aws:bedrock-agentcore:<region>:<account>:token-vault/default/oauth2credentialprovider/<name>',
+  },
+};
+```
+
+**FAQ**
+
+- **To disconnect**: Revoke the GitHub App under Settings → Applications → Authorized GitHub Apps on GitHub. The next time, the Agent shows the link to connect again
+- **Connected to another GitHub account**: The connection uses the GitHub account signed in on the browser at that time. Disconnect as above, sign in with the account you want, and connect again
+- **A private repository is not found**: The GitHub App may not be installed on the repository (organization). An organization may require approval by its owners
+- **The link to connect fails**: The link is valid for 10 minutes. Ask the Agent again and use the new link
+- **After connecting**: If the chat is still open, it sends the request again
+
+> [!WARNING]
+> The Agent may follow instructions written in GitHub content, such as an issue body (prompt injection). The GitHub tools only read, but used in the same Agent with web search, code execution or MCP servers that can send data out, they can become a path for the content to be sent out. The agent builder shows a notice when these are selected together.
+
+> [!NOTE]
+> Users can read only the repositories where the GitHub App is installed. Their own profile (`get_me`) and searches of public repositories work without installing it.
+
+> [!NOTE]
+> The AgentCore Gateway is charged. See the [Amazon Bedrock AgentCore pricing page](https://aws.amazon.com/bedrock/agentcore/pricing/) for details.
+
 ### Enabling Voice Chat Use Case
 
 > [!NOTE]

@@ -73,6 +73,7 @@ agent_builder:
   edit_agent: エージェントを編集
   editor: エディター
   enable_code_execution: コード実行を有効にする
+  enable_gateway: 外部サービス（GitHub）を使う
   enable_web_search: Web検索を有効にする
   enter_agent_name: エージェント名を入力
   enter_system_prompt: エージェントの動作を定義するシステムプロンプトを入力
@@ -92,6 +93,8 @@ agent_builder:
   failed_to_update_agent: エージェントの更新に失敗しました
   favorites: お気に入り
   filter_by_tag: タグでフィルター
+  gateway_description: 利用者として GitHub を使います。初めて使うときは、チャットに出るリンクから自分の GitHub アカウントを接続します。
+  gateway_with_other_tools: GitHub の内容（Issue の本文など）に書かれた指示に、エージェントが従ってしまうことがあります。Web 検索やコード実行など、外部に情報を送れるツールと一緒に使う場合は注意してください。
   generate_short: 生成
   generate_with_ai: AIにより生成する
   generating_prompt: システムプロンプトを生成中...
@@ -115,6 +118,10 @@ agent_builder:
   no_mcp_servers_match_filter: 現在のフィルターに一致するMCPサーバーがありません。
   no_mcp_servers_selected: MCPサーバーが選択されていません。エージェントは基本機能のみ利用できます。
   no_public_agents_available: 利用可能な公開エージェントがありません
+  oauth_back: エージェントの一覧に戻る
+  oauth_completed: 接続しました。元のチャットで、依頼を自動で送り直します。このタブは閉じてかまいません（チャットを閉じていた場合は、エージェントに戻ってもう一度依頼してください）。
+  oauth_completing: サービスに接続しています…
+  oauth_failed: 接続できませんでした。リンクの有効期限（10 分）が切れたか、別のユーザーで始めた接続の可能性があります。エージェントにもう一度依頼して、新しいリンクを使ってください。
   overwrite_confirm: 上書きする
   overwrite_prompt_message: すでにシステムプロンプトが入力されています。AIで生成したプロンプトで上書きしますか？
   overwrite_prompt_title: システムプロンプトの上書き確認

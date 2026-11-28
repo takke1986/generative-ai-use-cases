@@ -194,6 +194,9 @@ const useAgentCoreApi = (id: string) => {
           ...(req.webSearchEnabled !== undefined && {
             web_search_enabled: req.webSearchEnabled,
           }),
+          ...(req.gatewayEnabled !== undefined && {
+            gateway_enabled: req.gatewayEnabled,
+          }),
         };
 
         console.log(

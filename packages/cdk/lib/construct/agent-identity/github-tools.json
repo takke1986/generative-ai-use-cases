@@ -1,0 +1,270 @@
+{
+  "tools": [
+    {
+      "name": "get_file_contents",
+      "description": "Get the contents of a file or directory from a GitHub repository",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "owner": {
+            "type": "string",
+            "description": "Repository owner (username or organization)",
+            "x-mcp-header": "owner"
+          },
+          "path": {
+            "type": "string",
+            "description": "Path to file/directory",
+            "default": "/"
+          },
+          "ref": {
+            "type": "string",
+            "description": "Accepts optional git refs such as `refs/tags/{tag}`, `refs/heads/{branch}` or `refs/pull/{pr_number}/head`"
+          },
+          "repo": {
+            "type": "string",
+            "description": "Repository name",
+            "x-mcp-header": "repo"
+          },
+          "sha": {
+            "type": "string",
+            "description": "Accepts optional commit SHA. If specified, it will be used instead of ref"
+          }
+        },
+        "required": ["owner", "repo"]
+      }
+    },
+    {
+      "name": "get_me",
+      "description": "Get details of the authenticated GitHub user. Use this when a request is about the user's own profile for GitHub. Or when information is missing to build other tool calls.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "list_issues",
+      "description": "List issues in a GitHub repository. For pagination, use the 'endCursor' from the previous response's 'pageInfo' in the 'after' parameter.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "after": {
+            "type": "string",
+            "description": "Cursor for pagination. Use the cursor from the previous response."
+          },
+          "direction": {
+            "type": "string",
+            "description": "Order direction. If provided, the 'orderBy' also needs to be provided.",
+            "enum": ["ASC", "DESC"]
+          },
+          "field_filters": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "field_name": {
+                  "type": "string",
+                  "description": "Name of the custom field (e.g. \"Priority\"). Case-insensitive."
+                },
+                "value": {
+                  "type": "string",
+                  "description": "Value to filter on. For single-select fields, the option name (e.g. \"P1\"). For dates, YYYY-MM-DD. For numbers, the numeric value as a string. For text, the text value."
+                }
+              },
+              "required": ["field_name", "value"]
+            },
+            "description": "Filter by custom issue field values. Each entry takes a field_name and a value; the server looks up the field and coerces the value to its type (single-select option name, text, number, or YYYY-MM-DD date)."
+          },
+          "labels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Filter by labels"
+          },
+          "orderBy": {
+            "type": "string",
+            "description": "Order issues by field. If provided, the 'direction' also needs to be provided.",
+            "enum": ["CREATED_AT", "UPDATED_AT", "COMMENTS"]
+          },
+          "owner": {
+            "type": "string",
+            "description": "Repository owner",
+            "x-mcp-header": "owner"
+          },
+          "perPage": {
+            "type": "number",
+            "description": "Results per page for pagination (min 1, max 100)",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "repo": {
+            "type": "string",
+            "description": "Repository name",
+            "x-mcp-header": "repo"
+          },
+          "since": {
+            "type": "string",
+            "description": "Filter by date (ISO 8601 timestamp)"
+          },
+          "state": {
+            "type": "string",
+            "description": "Filter by state, by default both open and closed issues are returned when not provided",
+            "enum": ["OPEN", "CLOSED"]
+          }
+        },
+        "required": ["owner", "repo"]
+      }
+    },
+    {
+      "name": "list_pull_requests",
+      "description": "List pull requests in a GitHub repository. If the user specifies an author, then DO NOT use this tool and use the search_pull_requests tool instead.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "base": {
+            "type": "string",
+            "description": "Filter by base branch"
+          },
+          "direction": {
+            "type": "string",
+            "description": "Sort direction",
+            "enum": ["asc", "desc"]
+          },
+          "head": {
+            "type": "string",
+            "description": "Filter by head user/org and branch"
+          },
+          "owner": {
+            "type": "string",
+            "description": "Repository owner",
+            "x-mcp-header": "owner"
+          },
+          "page": {
+            "type": "number",
+            "description": "Page number for pagination (min 1)",
+            "minimum": 1
+          },
+          "perPage": {
+            "type": "number",
+            "description": "Results per page for pagination (min 1, max 100)",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "repo": {
+            "type": "string",
+            "description": "Repository name",
+            "x-mcp-header": "repo"
+          },
+          "sort": {
+            "type": "string",
+            "description": "Sort by",
+            "enum": ["created", "updated", "popularity", "long-running"]
+          },
+          "state": {
+            "type": "string",
+            "description": "Filter by state",
+            "enum": ["open", "closed", "all"]
+          }
+        },
+        "required": ["owner", "repo"]
+      }
+    },
+    {
+      "name": "search_issues",
+      "description": "Search for issues in GitHub repositories using issues search syntax already scoped to is:issue",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "type": "string",
+            "description": "Sort order",
+            "enum": ["asc", "desc"]
+          },
+          "owner": {
+            "type": "string",
+            "description": "Optional repository owner. If provided with repo, only issues for this repository are listed.",
+            "x-mcp-header": "owner"
+          },
+          "page": {
+            "type": "number",
+            "description": "Page number for pagination (min 1)",
+            "minimum": 1
+          },
+          "perPage": {
+            "type": "number",
+            "description": "Results per page for pagination (min 1, max 100)",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "query": {
+            "type": "string",
+            "description": "Search query using GitHub issues search syntax"
+          },
+          "repo": {
+            "type": "string",
+            "description": "Optional repository name. If provided with owner, only issues for this repository are listed.",
+            "x-mcp-header": "repo"
+          },
+          "sort": {
+            "type": "string",
+            "description": "Sort field by number of matches of categories, defaults to best match",
+            "enum": [
+              "comments",
+              "reactions",
+              "reactions-+1",
+              "reactions--1",
+              "reactions-smile",
+              "reactions-thinking_face",
+              "reactions-heart",
+              "reactions-tada",
+              "interactions",
+              "created",
+              "updated"
+            ]
+          }
+        },
+        "required": ["query"]
+      }
+    },
+    {
+      "name": "search_repositories",
+      "description": "Find GitHub repositories by name, description, readme, topics, or other metadata. Perfect for discovering projects, finding examples, or locating specific repositories across GitHub.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "minimal_output": {
+            "type": "boolean",
+            "description": "Return minimal repository information (default: true). When false, returns full GitHub API repository objects.",
+            "default": true
+          },
+          "order": {
+            "type": "string",
+            "description": "Sort order",
+            "enum": ["asc", "desc"]
+          },
+          "page": {
+            "type": "number",
+            "description": "Page number for pagination (min 1)",
+            "minimum": 1
+          },
+          "perPage": {
+            "type": "number",
+            "description": "Results per page for pagination (min 1, max 100)",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "query": {
+            "type": "string",
+            "description": "Repository search query. Examples: 'machine learning in:name stars:>1000 language:python', 'topic:react', 'user:facebook'. Supports advanced search syntax for precise filtering."
+          },
+          "sort": {
+            "type": "string",
+            "description": "Sort repositories by field, defaults to best match",
+            "enum": ["stars", "forks", "help-wanted-issues", "updated"]
+          }
+        },
+        "required": ["query"]
+      }
+    }
+  ]
+}

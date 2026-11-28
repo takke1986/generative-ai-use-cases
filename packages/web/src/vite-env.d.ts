@@ -44,6 +44,7 @@ interface ImportMetaEnv {
   readonly VITE_APP_RESEARCH_AGENT_FARGATE_ENDPOINT: string;
   readonly VITE_APP_BRANDING_LOGO_PATH: string;
   readonly VITE_APP_BRANDING_TITLE: string;
+  readonly VITE_APP_AGENT_BUILDER_GATEWAY_ENABLED: string;
   readonly VITE_APP_MCP_SERVERS_CONFIG: string;
 }
 

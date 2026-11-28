@@ -745,6 +745,50 @@ const envs: Record<string, Partial<StackInput>> = {
 };
 ```
 
+#### GitHub をユーザー本人として使う
+
+`agentBuilderGitHubCredentialProviderArn` を指定すると、Agent が GitHub を**ユーザー本人として**使えるようになります (読み取りのみ: 自分の情報、リポジトリ、Issue、Pull Request、ファイルの内容)。ユーザーは Agent ごとに「GitHub」を使うかどうかを選択できます。
+
+ユーザーの Cognito の ID トークンを受け取る AgentCore Gateway が作成され、GitHub の公式 MCP サーバー (`https://api.githubcopilot.com/mcp`) につながります。GitHub のトークンはユーザーごとに AgentCore Identity が保管し、GenU のデータベースには保存しません。
+
+- 初めて使うとき、Agent は GitHub に接続するためのリンク (Connect) を返します。ユーザーが GitHub で許可すると GenU の画面 (`/oauth/callback`) に戻り、接続が完了します。元のチャットの画面は、依頼を自動で送り直します
+- 接続の完了時、GenU は接続を始めたユーザーと完了したユーザーが同じであることを AgentCore Identity で確かめます (他人のリンクを開いても、そのユーザーの GitHub にはつながりません)
+
+**事前準備 (管理者)**
+
+1. GitHub App を作成します (Webhook は不要です)。Repository permissions は Contents、Issues、Pull requests、Metadata を Read-only にします
+2. GitHub App の Client ID と Client secret を使い、AgentCore Identity に GitHub の OAuth クライアントを作成します (マネジメントコンソールの「Add OAuth client」、または `aws bedrock-agentcore-control create-oauth2-credential-provider --credential-provider-vendor GithubOauth2`)。GenU と同じリージョン (GenerativeAiUseCasesStack のリージョン) に作成してください
+3. 作成した OAuth クライアントに表示される callback URL を、GitHub App の Callback URL に設定します
+4. OAuth クライアントの ARN を `agentBuilderGitHubCredentialProviderArn` に指定してデプロイします
+
+```typescript
+// parameter.ts
+const envs: Record<string, Partial<StackInput>> = {
+  dev: {
+    agentBuilderEnabled: true,
+    agentBuilderGitHubCredentialProviderArn:
+      'arn:aws:bedrock-agentcore:<region>:<account>:token-vault/default/oauth2credentialprovider/<name>',
+  },
+};
+```
+
+**よくある質問**
+
+- **接続を解除したい**: GitHub の Settings → Applications → Authorized GitHub Apps で、GitHub App の許可を取り消してください。次に使うときは、もう一度接続のリンクが出ます
+- **別の GitHub アカウントにつながった**: 接続のときにブラウザでログインしている GitHub アカウントにつながります。上の方法で解除してから、使いたいアカウントでログインし直して接続してください
+- **非公開リポジトリが見つからない**: GitHub App がそのリポジトリ (組織) にインストールされていない可能性があります。組織では、組織の管理者の承認が必要な場合があります
+- **接続のリンクを押すとエラーになる**: リンクの有効期限は 10 分です。エージェントにもう一度依頼して、新しいリンクを使ってください
+- **接続のあと**: 元のチャットの画面が開いていれば、依頼が自動で送り直されます
+
+> [!WARNING]
+> GitHub の内容 (Issue の本文など) に書かれた指示に、エージェントが従ってしまうことがあります (プロンプトインジェクション)。GitHub のツールは読み取りのみですが、Web 検索、コード実行、外部に送信できる MCP と同じエージェントで使うと、読み取った内容が外部に送られる経路になりえます。作成画面では、これらを一緒に選んだときに注意を表示します。
+
+> [!NOTE]
+> ユーザーが読めるリポジトリは、GitHub App がインストールされている範囲に限られます。自分の情報 (`get_me`) や公開リポジトリの検索は、インストールしなくても使えます。
+
+> [!NOTE]
+> AgentCore Gateway の利用料がかかります。料金は [Amazon Bedrock AgentCore の料金ページ](https://aws.amazon.com/bedrock/agentcore/pricing/)を参照してください。
+
 ### 音声チャットユースケースの有効化
 
 > [!NOTE]

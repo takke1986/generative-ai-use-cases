@@ -170,6 +170,10 @@ const baseStackInputSchema = z.object({
   // Domains excluded from all web searches. Enforced by the runtime's tool,
   // whatever the model asks for.
   agentBuilderWebSearchExcludeDomains: z.array(z.string()).nullish(),
+  // The AgentCore Identity OAuth client for GitHub (created in the console
+  // with a GitHub App). With it, agents can use GitHub as the user through
+  // an AgentCore Gateway (#1882).
+  agentBuilderGitHubCredentialProviderArn: z.string().nullish(),
   agentCoreExternalRuntimes: z
     .array(
       z.object({

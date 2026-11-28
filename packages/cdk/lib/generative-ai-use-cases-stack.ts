@@ -18,6 +18,7 @@ import { CfnWebACLAssociation } from 'aws-cdk-lib/aws-wafv2';
 import * as cognito from 'aws-cdk-lib/aws-cognito';
 import { ICertificate } from 'aws-cdk-lib/aws-certificatemanager';
 import { ProcessedStackInput } from './stack-input';
+import { AgentIdentityGateway } from './construct/agent-identity-gateway';
 import {
   InterfaceVpcEndpoint,
   IVpc,
@@ -298,6 +299,21 @@ export class GenerativeAiUseCasesStack extends Stack {
     // pool (to verify the caller's id token) and the bucket are published in
     // an SSM parameter that the runtimes read at request time.
     const agentCoreRuntimeRole = props.agentCoreStack?.runtimeRole;
+    // Agents use external services as the user through this gateway (#1882)
+    const agentIdentityGateway =
+      agentCoreRuntimeRole &&
+      params.agentBuilderEnabled &&
+      params.agentBuilderGitHubCredentialProviderArn
+        ? new AgentIdentityGateway(this, 'AgentIdentityGateway', {
+            envSuffix: params.env,
+            userPoolId: auth.userPool.userPoolId,
+            userPoolClientId: auth.client.userPoolClientId,
+            githubCredentialProviderArn:
+              params.agentBuilderGitHubCredentialProviderArn,
+          })
+        : undefined;
+    // The web client completes a user's consent through the API
+    agentIdentityGateway?.grantCompleteConsent(api.apiHandler);
     if (agentCoreRuntimeRole) {
       new StringParameter(this, 'AgentCoreRuntimeConfig', {
         parameterName: agentCoreRuntimeConfigParameterName(params.env),
@@ -306,6 +322,9 @@ export class GenerativeAiUseCasesStack extends Stack {
           userPoolClientId: auth.client.userPoolClientId,
           fileBucket: api.fileBucket.bucketName,
           fileBucketRegion: this.region,
+          ...(agentIdentityGateway && {
+            gatewayUrl: agentIdentityGateway.gateway.attrGatewayUrl,
+          }),
         }),
       });
       api.fileBucket.addToResourcePolicy(
@@ -435,6 +454,8 @@ export class GenerativeAiUseCasesStack extends Stack {
         : undefined,
       agentBuilderEnabled: params.agentBuilderEnabled,
       agentBuilderWebSearchEnabled: params.agentBuilderWebSearchEnabled,
+      agentBuilderGatewayEnabled:
+        !!params.agentBuilderGitHubCredentialProviderArn,
       agentCoreAgentBuilderRuntime: agentBuilderRuntimeArn
         ? {
             name: agentBuilderRuntimeName || 'AgentBuilderAgentCoreRuntime',
@@ -503,6 +524,9 @@ export class GenerativeAiUseCasesStack extends Stack {
     new CfnOutput(this, 'Region', {
       value: this.region,
     });
+
+    // The consent of a user returns to the web client
+    agentIdentityGateway?.addGitHubTarget(displayWebUrl);
 
     new CfnOutput(this, 'WebUrl', {
       value: displayWebUrl,

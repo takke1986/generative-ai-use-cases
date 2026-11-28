@@ -31,8 +31,10 @@ import { router as transcribeRouter } from './routes/transcribe';
 import { router as meetingMinutesRouter } from './routes/meetingMinutes';
 import { router as speechToSpeechRouter } from './routes/speechToSpeech';
 import { router as adminRouter } from './routes/admin';
+import { router as agentIdentityRouter } from './routes/agentIdentity';
 
 // Mount routes
+app.use('/agent-identity', agentIdentityRouter);
 app.use('/predict', predictRouter);
 app.use('/chats', chatsRouter);
 app.use('/systemcontexts', systemContextsRouter);

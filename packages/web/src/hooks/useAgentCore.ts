@@ -57,7 +57,8 @@ const useAgentCore = (id: string) => {
     agentId?: string,
     modelId?: string, // Add modelId parameter
     codeExecutionEnabled?: boolean, // Add codeExecutionEnabled parameter
-    webSearchEnabled?: boolean // Add webSearchEnabled parameter
+    webSearchEnabled?: boolean, // Add webSearchEnabled parameter
+    gatewayEnabled?: boolean // External services through the gateway (#1882)
   ) => {
     // Use provided modelId or fall back to current model ID
     const targetModelId = modelId || getModelId();
@@ -113,6 +114,7 @@ const useAgentCore = (id: string) => {
       agentId,
       codeExecutionEnabled,
       webSearchEnabled,
+      gatewayEnabled,
     };
 
     await postMessage(request);
