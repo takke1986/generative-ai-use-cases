@@ -747,7 +747,7 @@ const envs: Record<string, Partial<StackInput>> = {
 
 #### GitHub をユーザー本人として使う
 
-`agentBuilderGitHubCredentialProviderArn` を指定すると、Agent が GitHub を**ユーザー本人として**使えるようになります (読み取りのみ: 自分の情報、リポジトリ、Issue、Pull Request、ファイルの内容)。ユーザーは Agent ごとに「GitHub」を使うかどうかを選択できます。
+`agentBuilderGitHubCredentialProviderArn` を指定すると、Agent が GitHub を**ユーザー本人として**使えるようになります (読み取りのみ: 自分の情報、リポジトリ、Issue、Pull Request、ファイルの内容)。Agent の作成画面の「外部サービス」で、Agent ごとに GitHub を使うかどうかを選択できます。
 
 ユーザーの Cognito の ID トークンを受け取る AgentCore Gateway が作成され、GitHub の公式 MCP サーバー (`https://api.githubcopilot.com/mcp`) につながります。GitHub のトークンはユーザーごとに AgentCore Identity が保管し、GenU のデータベースには保存しません。
 

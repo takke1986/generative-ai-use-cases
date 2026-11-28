@@ -730,7 +730,7 @@ const envs: Record<string, Partial<StackInput>> = {
 
 #### Using GitHub as the user
 
-Specifying `agentBuilderGitHubCredentialProviderArn` lets Agents use GitHub **as the user** (read only: the user's own profile, repositories, issues, pull requests and file contents). Users can choose whether each Agent uses GitHub.
+Specifying `agentBuilderGitHubCredentialProviderArn` lets Agents use GitHub **as the user** (read only: the user's own profile, repositories, issues, pull requests and file contents). In the "External Services" section of the Agent form, users can choose whether each Agent uses GitHub.
 
 An AgentCore Gateway that takes the user's Cognito ID token is created and connected to the official GitHub MCP server (`https://api.githubcopilot.com/mcp`). AgentCore Identity keeps each user's GitHub token; GenU does not store it in its database.
 

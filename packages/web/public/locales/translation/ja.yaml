@@ -73,7 +73,7 @@ agent_builder:
   edit_agent: エージェントを編集
   editor: エディター
   enable_code_execution: コード実行を有効にする
-  enable_gateway: 外部サービス（GitHub）を使う
+  enable_gateway: GitHub を使う（読み取りのみ）
   enable_web_search: Web検索を有効にする
   enter_agent_name: エージェント名を入力
   enter_system_prompt: エージェントの動作を定義するシステムプロンプトを入力
@@ -86,6 +86,8 @@ agent_builder:
   external: 外部
   external_agent_description: 特別な機能を持つ事前設定済みの外部エージェント
   external_agents: 外部エージェント
+  external_services: 外部サービス
+  external_services_description: このエージェントを使う人それぞれが、自分のアカウントでつないで使います。
   failed_to_clone_agent: エージェントのクローンに失敗しました
   failed_to_create_agent: エージェントの作成に失敗しました
   failed_to_delete_agent: エージェントの削除に失敗しました
@@ -93,7 +95,7 @@ agent_builder:
   failed_to_update_agent: エージェントの更新に失敗しました
   favorites: お気に入り
   filter_by_tag: タグでフィルター
-  gateway_description: 利用者として GitHub を使います。初めて使うときは、チャットに出るリンクから自分の GitHub アカウントを接続します。
+  gateway_description: 初めて使うときは、チャットに出るリンクから自分の GitHub アカウントを接続します。
   gateway_with_other_tools: GitHub の内容（Issue の本文など）に書かれた指示に、エージェントが従ってしまうことがあります。Web 検索やコード実行など、外部に情報を送れるツールと一緒に使う場合は注意してください。
   generate_short: 生成
   generate_with_ai: AIにより生成する
