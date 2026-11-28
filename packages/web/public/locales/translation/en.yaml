@@ -121,7 +121,7 @@ agent_builder:
   no_mcp_servers_selected: No MCP servers selected. Your agent will have basic functionality only.
   no_public_agents_available: No public agents available
   oauth_back: Back to the agents
-  oauth_completed: 'Connected. The chat sends your request again. You can close this tab (if you closed the chat, go back to the agent and send your request again).'
+  oauth_completed: 'Connected. The chat sends your request again, and this window closes by itself. If you closed the chat, go back to the agent and send your request again.'
   oauth_completing: Connecting the service…
   oauth_failed: Could not connect the service. The link may have expired (it is valid for 10 minutes) or been started by another user. Ask the agent again and use the new link.
   overwrite_confirm: Overwrite

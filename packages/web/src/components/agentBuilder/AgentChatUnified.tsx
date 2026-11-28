@@ -7,7 +7,12 @@ import ChatMessage from '../ChatMessage';
 import ScrollTopBottom from '../ScrollTopBottom';
 import useFollow from '../../hooks/useFollow';
 import { useAgentCore } from '../../hooks/useAgentCore';
-import { requestToResend, subscribeConnected } from '../../utils/agentIdentity';
+import {
+  isConnectLink,
+  openConnectPopup,
+  requestToResend,
+  subscribeConnected,
+} from '../../utils/agentIdentity';
 import { MODELS } from '../../hooks/useModel';
 import useFiles from '../../hooks/useFiles';
 import { AgentConfiguration } from 'generative-ai-use-cases';
@@ -181,6 +186,17 @@ Please respond as this agent with the specified behavior and personality.`;
       }
     });
   }, [agent?.gatewayEnabled, chatLoading, chatMessages, sendRequest]);
+
+  const handleConnectLinkClick = useCallback(
+    (e: React.MouseEvent<HTMLDivElement>) => {
+      const anchor = (e.target as HTMLElement).closest('a');
+      const href = anchor?.getAttribute('href');
+      if (!href || !isConnectLink(href)) return;
+      e.preventDefault();
+      openConnectPopup(href);
+    },
+    []
+  );
 
   const handleSendMessage = useCallback(async () => {
     if (!chatContent.trim() || chatLoading) return;
@@ -379,6 +395,7 @@ Please respond as this agent with the specified behavior and personality.`;
     !chatIsEmpty && (
       <div
         ref={scrollableContainer}
+        onClickCapture={handleConnectLinkClick}
         className={layout === 'card' ? 'h-full overflow-auto p-4' : ''}>
         {chatMessages.map((message, idx) => (
           <div key={idx + 1}>

@@ -1,5 +1,5 @@
-// A user connects an external service for agents in another tab (#1882).
-// When the connection completes there, the chat tab sends the request again.
+// A user connects an external service for agents in a popup window (#1882).
+// When the connection completes there, the chat sends the request again.
 const CHANNEL = 'genu-agent-identity';
 
 type ConnectedEvent = { type: 'connected' };
@@ -25,6 +25,28 @@ export const subscribeConnected = (onConnected: () => void): (() => void) => {
 // The consent link of AgentCore Identity that the agent shows
 const CONNECT_LINK =
   /https:\/\/bedrock-agentcore\.[a-z0-9-]+\.amazonaws\.com\//;
+
+export const isConnectLink = (href: string): boolean =>
+  /^https:\/\/bedrock-agentcore\.[a-z0-9-]+\.amazonaws\.com\//.test(href);
+
+const POPUP_WIDTH = 600;
+const POPUP_HEIGHT = 720;
+
+/** Opens the consent page in a popup over the chat, or a new tab when popups are blocked */
+export const openConnectPopup = (href: string): void => {
+  const left = window.screenX + (window.outerWidth - POPUP_WIDTH) / 2;
+  const top = window.screenY + (window.outerHeight - POPUP_HEIGHT) / 2;
+  const popup = window.open(
+    href,
+    'genu-agent-identity',
+    `popup,width=${POPUP_WIDTH},height=${POPUP_HEIGHT},left=${left},top=${top}`
+  );
+  if (popup) {
+    popup.focus();
+  } else {
+    window.open(href, '_blank', 'noopener');
+  }
+};
 
 /**
  * The request to send again after connecting: the user's last request, when

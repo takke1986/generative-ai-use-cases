@@ -32,8 +32,10 @@ const OAuthCallbackPage: React.FC = () => {
       .post('/agent-identity/complete', { sessionUri })
       .then(() => {
         setStatus('completed');
-        // The chat tab sends the request again
+        // The chat sends the request again
         notifyConnected();
+        // Closes only the popup the chat opened; a normal tab stays open
+        setTimeout(() => window.close(), 1500);
       })
       .catch(() => setStatus('failed'));
   }, [http, searchParams]);

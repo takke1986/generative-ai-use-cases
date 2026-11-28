@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { requestToResend } from '../../src/utils/agentIdentity';
+import { isConnectLink, requestToResend } from '../../src/utils/agentIdentity';
 
 const LINK =
   '[Connect (GitHub)](https://bedrock-agentcore.ap-northeast-1.amazonaws.com/identities/oauth2/authorize?request_uri=x)';
@@ -45,5 +45,26 @@ describe('requestToResend', () => {
         },
       ])
     ).toBeNull();
+  });
+});
+
+describe('isConnectLink', () => {
+  it('is true for the consent page of AgentCore Identity', () => {
+    expect(
+      isConnectLink(
+        'https://bedrock-agentcore.ap-northeast-1.amazonaws.com/identities/oauth2/authorize?request_uri=x'
+      )
+    ).toBe(true);
+  });
+
+  it('is false for other links, even ones that mention it', () => {
+    expect(
+      isConnectLink('https://docs.aws.amazon.com/bedrock-agentcore/')
+    ).toBe(false);
+    expect(
+      isConnectLink(
+        'https://example.com/?next=https://bedrock-agentcore.ap-northeast-1.amazonaws.com/'
+      )
+    ).toBe(false);
   });
 });
