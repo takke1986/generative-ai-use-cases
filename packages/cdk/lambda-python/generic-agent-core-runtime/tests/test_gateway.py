@@ -2,8 +2,10 @@
 
 import asyncio
 
+from strands.tools.mcp import MCPClient
+
 from src import agent as agent_module
-from src.gateway import GATEWAY_SYSTEM_PROMPT
+from src.gateway import FORCE_AUTHENTICATION, GATEWAY_SYSTEM_PROMPT, GatewayClient
 
 URL = "https://gw.example/mcp"
 
@@ -64,3 +66,44 @@ def test_no_gateway_without_the_option_a_gateway_or_a_verified_token(monkeypatch
         seen, _ = run(monkeypatch, **kwargs)
         assert seen["opened"] == []
         assert GATEWAY_SYSTEM_PROMPT not in seen["system_prompt"]
+
+
+def error(text):
+    return {"status": "error", "toolUseId": "t1", "content": [{"text": text}]}
+
+
+STALE = error("McpException - MCP invocation failed: Authorization error when sending message")
+CONSENT = error("MCP Elicitation required: ... https://bedrock-agentcore.ap-northeast-1.amazonaws.com/identities/oauth2/authorize?request_uri=x")
+
+
+def call(monkeypatch, answers):
+    metas = []
+
+    async def fake_call(self, tool_use_id, name, arguments=None, read_timeout_seconds=None, meta=None, **kwargs):
+        metas.append(meta)
+        return answers[len(metas) - 1]
+
+    monkeypatch.setattr(MCPClient, "call_tool_async", fake_call)
+    client = GatewayClient.__new__(GatewayClient)
+    result = asyncio.run(client.call_tool_async("t1", "github___get_me", {}))
+    return result, metas
+
+
+def test_a_refused_token_is_dropped_and_a_new_consent_link_comes_back(monkeypatch):
+    result, metas = call(monkeypatch, [STALE, CONSENT])
+    assert metas == [None, FORCE_AUTHENTICATION]
+    assert result == CONSENT
+
+
+def test_other_results_are_not_called_again(monkeypatch):
+    ok = {"status": "success", "toolUseId": "t1", "content": [{"text": '{"login": "octocat"}'}]}
+    for answer in (ok, CONSENT, error("Not Found")):
+        result, metas = call(monkeypatch, [answer])
+        assert metas == [None]
+        assert result == answer
+
+
+def test_forced_authentication_is_tried_only_once(monkeypatch):
+    result, metas = call(monkeypatch, [STALE, STALE])
+    assert metas == [None, FORCE_AUTHENTICATION]
+    assert result == STALE

@@ -8,11 +8,46 @@ completes the consent.
 """
 
 import logging
+from datetime import timedelta
+from typing import Any
 
 from mcp.client.streamable_http import streamablehttp_client
 from strands.tools.mcp import MCPClient
+from strands.tools.mcp.mcp_types import MCPToolResult
 
 logger = logging.getLogger(__name__)
+
+# The service can refuse a token that AgentCore Identity still keeps for the
+# user (revoked or expired on the service's side). The gateway then answers
+# with this error and no consent link, so the user could never connect again.
+STALE_TOKEN_ERROR = "Authorization error when sending message"
+
+# Asks the gateway to drop the kept token and answer with a new consent link
+FORCE_AUTHENTICATION = {"aws.bedrock-agentcore.gateway/credentialProviderConfiguration": {"oauthCredentialProvider": {"forceAuthentication": True}}}
+
+
+def is_stale_token_error(result: MCPToolResult) -> bool:
+    return result.get("status") == "error" and any(STALE_TOKEN_ERROR in (c.get("text") or "") for c in result.get("content", []))
+
+
+class GatewayClient(MCPClient):
+    """Calls a tool once more with forced authentication when the service refuses the kept token."""
+
+    async def call_tool_async(
+        self,
+        tool_use_id: str,
+        name: str,
+        arguments: dict[str, Any] | None = None,
+        read_timeout_seconds: timedelta | None = None,
+        meta: dict[str, Any] | None = None,
+        **kwargs: Any,
+    ) -> MCPToolResult:
+        result = await super().call_tool_async(tool_use_id, name, arguments, read_timeout_seconds, meta=meta, **kwargs)
+        if meta is None and is_stale_token_error(result):
+            logger.info(f"The service refused the kept token for {name}, asking for a new consent")
+            return await super().call_tool_async(tool_use_id, name, arguments, read_timeout_seconds, meta=FORCE_AUTHENTICATION, **kwargs)
+        return result
+
 
 GATEWAY_SYSTEM_PROMPT = """
 Some of your tools use external services, such as GitHub, as the user.
@@ -27,7 +62,7 @@ The conversation does not keep the results of earlier tool calls, so do not comm
 def open_gateway(gateway_url: str, id_token: str) -> MCPClient | None:
     """An MCP client of the gateway, as the user of ``id_token``, or None."""
     try:
-        client = MCPClient(lambda: streamablehttp_client(gateway_url, headers={"Authorization": f"Bearer {id_token}"}))
+        client = GatewayClient(lambda: streamablehttp_client(gateway_url, headers={"Authorization": f"Bearer {id_token}"}))
         client.start()
         return client
     except Exception as e:
