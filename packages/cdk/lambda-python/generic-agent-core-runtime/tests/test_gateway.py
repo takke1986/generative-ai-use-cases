@@ -118,3 +118,5 @@ def test_microsoft365_tools_bring_their_instructions():
     assert "without checking" in MICROSOFT365_SYSTEM_PROMPT and "listColleagues" in MICROSOFT365_SYSTEM_PROMPT
     # The reply follows the event that was actually created
     assert "create the event first" in MICROSOFT365_SYSTEM_PROMPT
+    # Whether the calendar can have Teams meetings at all
+    assert "allowedOnlineMeetingProviders" in MICROSOFT365_SYSTEM_PROMPT

@@ -360,6 +360,24 @@
           }
         }
       }
+    },
+    "/me/calendar": {
+      "get": {
+        "operationId": "getMyCalendar",
+        "summary": "The user's calendar, with the online meeting providers it supports (allowedOnlineMeetingProviders). Check it before asking for a Teams meeting: if teamsForBusiness is not there, an event cannot get a Teams link.",
+        "responses": {
+          "200": {
+            "description": "The calendar",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

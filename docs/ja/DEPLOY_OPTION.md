@@ -829,6 +829,7 @@ const envs: Record<string, Partial<StackInput>> = {
 - **Microsoft の画面でリダイレクト URI のエラーになる**: AgentCore Identity の OAuth クライアントを作り直すと、callback URL が変わります。新しい callback URL を Entra のリダイレクト URI に登録し直してください。作り直したときは `agentBuilderMicrosoft365CredentialProviderArn` も新しい ARN にしてデプロイしてください
 - **しばらく使えていたのに、急に使えなくなった**: クライアント シークレットの有効期限が切れた可能性があります。Entra で新しいシークレットを作り、OAuth クライアントに入れ直してください。期限の前に作り直す予定を立てておくことを推奨します
 - **使える操作を増やした (権限を足した) とき**: 利用者がもう一度接続 (同意) する必要があります
+- **予定に Teams 会議のリンクが付かない**: 利用者の予定表が Teams 会議に対応していない状態です (予定表の `allowedOnlineMeetingProviders` に `teamsForBusiness` がない)。新しいユーザーは、Teams を使えるようになるまで時間がかかることがあります。Agent は作る前にこれを確かめ、付かないときは伝えるよう指示されています
 
 > [!TIP]
 > GenU のログインも Microsoft にする場合は、[SAML 認証](#saml-認証) で Entra ID と連携してください。ログイン済みのブラウザでは、接続のときにパスワードを聞かれません。

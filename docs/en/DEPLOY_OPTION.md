@@ -812,6 +812,7 @@ const envs: Record<string, Partial<StackInput>> = {
 - **A redirect URI error in Microsoft's page**: Re-creating the AgentCore Identity OAuth client changes its callback URL. Register the new callback URL as the redirect URI in Entra, and deploy with the new ARN in `agentBuilderMicrosoft365CredentialProviderArn`
 - **It worked, then stopped**: The client secret may have expired. Create a new secret in Entra and enter it in the OAuth client. Plan to renew it before it expires
 - **After adding operations (permissions)**: Users need to connect (consent) again
+- **Events get no Teams link**: The user's calendar does not support Teams meetings yet (`teamsForBusiness` is missing from the calendar's `allowedOnlineMeetingProviders`). New users can take a while before Teams is ready. The Agent is told to check this before creating the event and to tell the user
 
 > [!TIP]
 > To sign in to GenU with Microsoft too, connect Entra ID with [SAML Authentication](#saml-authentication). In a browser already signed in, connecting asks for no password.
