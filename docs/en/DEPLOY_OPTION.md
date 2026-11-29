@@ -805,8 +805,19 @@ const envs: Record<string, Partial<StackInput>> = {
 };
 ```
 
+**FAQ**
+
+- **To disconnect**: Remove the app's permissions in "Apps and consents" of My Account (https://myaccount.microsoft.com). The next use shows the link to connect again
+- **"Could not connect" after consenting**: AgentCore Identity did not get the token. A common cause is that the OAuth client has Entra's "Secret ID" as its client secret. Enter the string in the "Value" column instead
+- **A redirect URI error in Microsoft's page**: Re-creating the AgentCore Identity OAuth client changes its callback URL. Register the new callback URL as the redirect URI in Entra, and deploy with the new ARN in `agentBuilderMicrosoft365CredentialProviderArn`
+- **It worked, then stopped**: The client secret may have expired. Create a new secret in Entra and enter it in the OAuth client. Plan to renew it before it expires
+- **After adding operations (permissions)**: Users need to connect (consent) again
+
 > [!TIP]
 > To sign in to GenU with Microsoft too, connect Entra ID with [SAML Authentication](#saml-authentication). In a browser already signed in, connecting asks for no password.
+
+> [!NOTE]
+> Creating an event sends the invitation to the attendees at once. The Agent is told to show the event and get the user's agreement first, but this is an instruction to the model.
 
 > [!WARNING]
 > The agent may follow instructions written in an email (prompt injection). For agents that read mail from outside the organization, we recommend not using web search, code execution or MCP servers that can send data out together with it.

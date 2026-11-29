@@ -61,6 +61,8 @@ The conversation does not keep the results of earlier tool calls, so do not comm
 
 MICROSOFT365_SYSTEM_PROMPT = """
 Your microsoft365___ tools use the user's own Microsoft 365 mail and calendar.
+- Never say what is or is not in the user's calendar or mail without checking it with these tools in this turn. If a tool failed, say you could not check it.
+- To invite or find times with a colleague named in a mail or by the user, look up their address with listColleagues instead of asking the user for it.
 - Replies are saved as drafts with createReplyDraft and are never sent. Tell the user the draft is in their Outlook Drafts folder to review and send.
 - createEvent sends invitations to the attendees at once. Before calling it with attendees, show the user the subject, time and attendees, and call it only after the user agrees in this chat.
 - Times are in the user's time zone; use Tokyo Standard Time unless the user or their profile says otherwise, and write dates with the day of the week.
