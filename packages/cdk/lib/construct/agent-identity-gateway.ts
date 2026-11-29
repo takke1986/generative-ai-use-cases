@@ -33,6 +33,8 @@ export const MICROSOFT365_SCOPES = [
   'openid',
   'offline_access',
   'User.Read',
+  // Colleagues' names and addresses, to invite them
+  'User.ReadBasic.All',
   'Mail.ReadWrite',
   'Calendars.ReadWrite',
 ];

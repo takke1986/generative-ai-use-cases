@@ -781,6 +781,7 @@ The Agent can do the following (Microsoft Graph's `/me`, so only the user's own 
 - Read the user's profile, the newest 10 messages in the inbox and a message's body
 - Save a reply **as a draft** (nothing is sent; the user reviews and sends it in Outlook)
 - Read events, and suggest times when the user and the attendees are free
+- Look up people in the organization by name and email address (to invite colleagues; up to 100)
 - Create an event, with a Teams meeting if asked. Attendees get the invitation at once, so the Agent is told to show the event and get the user's agreement in the chat first
 
 As with GitHub, the first use returns a link to connect (Connect). After the user consents in Microsoft, AgentCore Identity keeps the user's token.
@@ -788,7 +789,7 @@ As with GitHub, the first use returns a link to connect (Connect). After the use
 **Prerequisites (administrator)**
 
 1. Register an application in the Microsoft Entra admin center (accounts in this organizational directory only). Note the Application (client) ID and the Directory (tenant) ID, and create a client secret
-2. In API permissions, add the Microsoft Graph **delegated permissions** `User.Read`, `Mail.ReadWrite`, `Calendars.ReadWrite` and `offline_access`, and grant admin consent if needed (`Mail.Send` is not needed)
+2. In API permissions, add the Microsoft Graph **delegated permissions** `User.Read`, `User.ReadBasic.All`, `Mail.ReadWrite`, `Calendars.ReadWrite` and `offline_access`, and grant admin consent if needed (`Mail.Send` is not needed)
 3. Create a Microsoft OAuth client in AgentCore Identity with the ID and secret (`aws bedrock-agentcore-control create-oauth2-credential-provider --credential-provider-vendor MicrosoftOAuth2`, with `clientId`, `clientSecret` and `tenantId` in `microsoftOauth2ProviderConfig`), in the same Region as GenU
 4. Add the OAuth client's callback URL as a Web redirect URI in the application's Authentication settings in Entra
 5. Set the ARN of the OAuth client to `agentBuilderMicrosoft365CredentialProviderArn` and deploy

@@ -63,8 +63,13 @@ def current_datetime_tool(time_zone: ZoneInfo, now=None):
         current = (now() if now else datetime.now(time_zone)).astimezone(time_zone)
         lines = [
             f"Now: {current.strftime('%Y-%m-%d')} ({WEEKDAYS[current.weekday()]}) {current.strftime('%H:%M')} {time_zone.key} (UTC{current.strftime('%z')[:3]}:{current.strftime('%z')[3:]})",
-            "Coming days:",
         ]
+        # Weeks run Monday to Sunday, so "next week" starts on the coming Monday
+        monday = current - timedelta(days=current.weekday())
+        for label, start in (("This week", monday), ("Next week", monday + timedelta(days=7))):
+            end = start + timedelta(days=6)
+            lines.append(f"{label}: {start.strftime('%Y-%m-%d')} (Monday) to {end.strftime('%Y-%m-%d')} (Sunday)")
+        lines.append("Coming days:")
         for offset in range(1, CALENDAR_DAYS + 1):
             day = current + timedelta(days=offset)
             lines.append(f"- {day.strftime('%Y-%m-%d')} {WEEKDAYS[day.weekday()]}")

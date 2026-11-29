@@ -73,7 +73,7 @@ agent_builder:
   edit_agent: エージェントを編集
   editor: エディター
   enable_code_execution: コード実行を有効にする
-  enable_gateway: '{{services}} を使う'
+  enable_gateway: '{{services}}を使う'
   enable_web_search: Web検索を有効にする
   enter_agent_name: エージェント名を入力
   enter_system_prompt: エージェントの動作を定義するシステムプロンプトを入力

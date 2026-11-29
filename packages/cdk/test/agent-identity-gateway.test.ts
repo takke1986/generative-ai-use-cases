@@ -129,6 +129,7 @@ describe('external services as the user through a gateway (#1882)', () => {
     expect(oauth.Scopes).toEqual(
       expect.arrayContaining([
         'offline_access',
+        'User.ReadBasic.All',
         'Mail.ReadWrite',
         'Calendars.ReadWrite',
       ])
@@ -151,12 +152,17 @@ describe('external services as the user through a gateway (#1882)', () => {
         'createReplyDraft',
         'findMeetingTimes',
         'createEvent',
+        'listColleagues',
       ])
     );
-    // Only the user's own mailbox and calendar, and nothing that sends mail
-    expect(Object.keys(spec.paths).every((p) => p.startsWith('/me'))).toBe(
-      true
-    );
+    // The user's own mailbox and calendar, the colleagues' names and
+    // addresses, and nothing that sends mail
+    expect(
+      Object.keys(spec.paths).every(
+        (p) => p.startsWith('/me') || p === '/users'
+      )
+    ).toBe(true);
+    expect(Object.keys(spec.paths['/users'])).toEqual(['get']);
     expect(
       Object.keys(spec.paths).some((p) => /sendMail|\/send$|\/reply$/.test(p))
     ).toBe(false);

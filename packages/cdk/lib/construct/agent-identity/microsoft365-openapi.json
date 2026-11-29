@@ -5,7 +5,11 @@
     "version": "1.0.0",
     "description": "The signed-in user's own mail and calendar through Microsoft Graph. Mail is read and replies are saved as drafts; nothing is sent."
   },
-  "servers": [{ "url": "https://graph.microsoft.com/v1.0" }],
+  "servers": [
+    {
+      "url": "https://graph.microsoft.com/v1.0"
+    }
+  ],
   "paths": {
     "/me": {
       "get": {
@@ -15,7 +19,11 @@
           "200": {
             "description": "The user",
             "content": {
-              "application/json": { "schema": { "type": "object" } }
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
             }
           }
         }
@@ -29,7 +37,11 @@
           "200": {
             "description": "Messages",
             "content": {
-              "application/json": { "schema": { "type": "object" } }
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
             }
           }
         }
@@ -45,14 +57,20 @@
             "in": "path",
             "required": true,
             "description": "The id of the message, from listInboxMessages",
-            "schema": { "type": "string" }
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
           "200": {
             "description": "The message",
             "content": {
-              "application/json": { "schema": { "type": "object" } }
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
             }
           }
         }
@@ -68,7 +86,9 @@
             "in": "path",
             "required": true,
             "description": "The id of the message to reply to",
-            "schema": { "type": "string" }
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -92,7 +112,11 @@
           "201": {
             "description": "The draft",
             "content": {
-              "application/json": { "schema": { "type": "object" } }
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
             }
           }
         }
@@ -108,21 +132,29 @@
             "in": "query",
             "required": true,
             "description": "The start, in ISO 8601 with a time zone, such as 2026-12-01T00:00:00+09:00",
-            "schema": { "type": "string" }
+            "schema": {
+              "type": "string"
+            }
           },
           {
             "name": "endDateTime",
             "in": "query",
             "required": true,
             "description": "The end, in ISO 8601 with a time zone",
-            "schema": { "type": "string" }
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
           "200": {
             "description": "Events",
             "content": {
-              "application/json": { "schema": { "type": "object" } }
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
             }
           }
         }
@@ -148,7 +180,9 @@
                         "emailAddress": {
                           "type": "object",
                           "properties": {
-                            "address": { "type": "string" }
+                            "address": {
+                              "type": "string"
+                            }
                           },
                           "required": ["address"]
                         },
@@ -172,16 +206,24 @@
                             "start": {
                               "type": "object",
                               "properties": {
-                                "dateTime": { "type": "string" },
-                                "timeZone": { "type": "string" }
+                                "dateTime": {
+                                  "type": "string"
+                                },
+                                "timeZone": {
+                                  "type": "string"
+                                }
                               },
                               "required": ["dateTime", "timeZone"]
                             },
                             "end": {
                               "type": "object",
                               "properties": {
-                                "dateTime": { "type": "string" },
-                                "timeZone": { "type": "string" }
+                                "dateTime": {
+                                  "type": "string"
+                                },
+                                "timeZone": {
+                                  "type": "string"
+                                }
                               },
                               "required": ["dateTime", "timeZone"]
                             }
@@ -195,7 +237,9 @@
                     "type": "string",
                     "description": "The length in ISO 8601, such as PT30M"
                   },
-                  "maxCandidates": { "type": "integer" }
+                  "maxCandidates": {
+                    "type": "integer"
+                  }
                 }
               }
             }
@@ -205,7 +249,11 @@
           "200": {
             "description": "Suggested times",
             "content": {
-              "application/json": { "schema": { "type": "object" } }
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
             }
           }
         }
@@ -222,7 +270,9 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "subject": { "type": "string" },
+                  "subject": {
+                    "type": "string"
+                  },
                   "body": {
                     "type": "object",
                     "properties": {
@@ -230,22 +280,32 @@
                         "type": "string",
                         "enum": ["text", "html"]
                       },
-                      "content": { "type": "string" }
+                      "content": {
+                        "type": "string"
+                      }
                     }
                   },
                   "start": {
                     "type": "object",
                     "properties": {
-                      "dateTime": { "type": "string" },
-                      "timeZone": { "type": "string" }
+                      "dateTime": {
+                        "type": "string"
+                      },
+                      "timeZone": {
+                        "type": "string"
+                      }
                     },
                     "required": ["dateTime", "timeZone"]
                   },
                   "end": {
                     "type": "object",
                     "properties": {
-                      "dateTime": { "type": "string" },
-                      "timeZone": { "type": "string" }
+                      "dateTime": {
+                        "type": "string"
+                      },
+                      "timeZone": {
+                        "type": "string"
+                      }
                     },
                     "required": ["dateTime", "timeZone"]
                   },
@@ -257,8 +317,12 @@
                         "emailAddress": {
                           "type": "object",
                           "properties": {
-                            "address": { "type": "string" },
-                            "name": { "type": "string" }
+                            "address": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
                           },
                           "required": ["address"]
                         },
@@ -270,7 +334,9 @@
                       "required": ["emailAddress"]
                     }
                   },
-                  "isOnlineMeeting": { "type": "boolean" },
+                  "isOnlineMeeting": {
+                    "type": "boolean"
+                  },
                   "onlineMeetingProvider": {
                     "type": "string",
                     "enum": ["teamsForBusiness"]
@@ -285,7 +351,29 @@
           "201": {
             "description": "The event",
             "content": {
-              "application/json": { "schema": { "type": "object" } }
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users": {
+      "get": {
+        "operationId": "listColleagues",
+        "summary": "People in the user's organization (up to 100): name, email address, job title and department. Use it to find a colleague's email address, for example before findMeetingTimes or createEvent.",
+        "responses": {
+          "200": {
+            "description": "People",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
             }
           }
         }

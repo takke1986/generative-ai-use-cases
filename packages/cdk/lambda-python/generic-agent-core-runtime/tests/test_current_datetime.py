@@ -17,6 +17,15 @@ def test_tells_the_weekday_and_lists_the_coming_days():
     assert "- 2026-01-16 Friday" in text
     assert "- 2026-01-19 Monday" in text
     assert "- 2026-01-29 Thursday" in text  # two weeks ahead
+    assert "This week: 2026-01-12 (Monday) to 2026-01-18 (Sunday)" in text
+    assert "Next week: 2026-01-19 (Monday) to 2026-01-25 (Sunday)" in text
+
+
+def test_on_a_sunday_next_week_starts_the_next_day():
+    # 2026-11-29 is a Sunday: next week is Monday 11/30 to Sunday 12/6
+    now = lambda: datetime(2026, 11, 29, 15, 0, tzinfo=TOKYO)  # noqa: E731
+    text = current_datetime_tool(TOKYO, now=now)()
+    assert "Next week: 2026-11-30 (Monday) to 2026-12-06 (Sunday)" in text
 
 
 def test_an_unknown_or_missing_time_zone_is_utc():
