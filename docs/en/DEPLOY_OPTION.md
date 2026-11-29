@@ -757,6 +757,7 @@ const envs: Record<string, Partial<StackInput>> = {
 
 **FAQ**
 
+- **Picked another person's account when connecting**: On the next request the Agent says the connected account is not the signed-in user's and gives a link to connect again. Open it and pick your own account on Microsoft's sign-in page. Without an email for the GenU user (for example, SAML not sending it), this is not checked
 - **To disconnect**: Revoke the GitHub App under Settings → Applications → Authorized GitHub Apps on GitHub. The next time, the Agent shows the link to connect again
 - **Connected to another GitHub account**: The connection uses the GitHub account signed in on the browser at that time. Disconnect as above, sign in with the account you want, and connect again
 - **A private repository is not found**: The GitHub App may not be installed on the repository (organization). An organization may require approval by its owners
@@ -786,7 +787,7 @@ The Agent can do the following (Microsoft Graph's `/me`, so only the user's own 
 - List the user's teams and channels, read channel posts, and post to a channel (approved with an approval card first)
 - Search the SharePoint and OneDrive files the user can open (name, matching snippet, location and link; not the whole content)
 - Read the transcripts of Teams meetings (only meetings where transcription was started; for minutes)
-- Create an event, with a Teams meeting if asked. Attendees get the invitation at once, so the Agent is told to show the event and get the user's agreement in the chat first
+- Create an event, with a Teams meeting if asked. Attendees get the invitation at once, so the screen first shows an approval card and only what the user approves with "Approve and run" is created
 
 As with GitHub, the first use returns a link to connect (Connect). After the user consents in Microsoft, AgentCore Identity keeps the user's token.
 
@@ -822,7 +823,9 @@ const envs: Record<string, Partial<StackInput>> = {
 > To sign in to GenU with Microsoft too, connect Entra ID with [SAML Authentication](#saml-authentication). In a browser already signed in, connecting asks for no password.
 
 > [!NOTE]
-> Creating an event sends the invitation to the attendees at once. The Agent is told to show the event and get the user's agreement first, but this is an instruction to the model.
+> For creating events and sending to Teams, the runtime stops the Agent's call and shows an approval card, and runs only what the user approved. This is enforced by the runtime, not by instructions.
+>
+> When the connected Microsoft account is not the person signed in to GenU (the email in the id token), the request does not use the Microsoft 365 tools. The Agent says so and gives a link to connect the user's own account again.
 
 > [!WARNING]
 > The agent may follow instructions written in an email (prompt injection). For agents that read mail from outside the organization, we recommend not using web search, code execution or MCP servers that can send data out together with it.

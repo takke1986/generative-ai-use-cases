@@ -11,6 +11,7 @@ from strands import Agent as StrandsAgent
 from strands.models import BedrockModel
 
 from . import sandbox
+from .account_check import check_microsoft_account, email_of, uses_microsoft365, without_microsoft365
 from .approval import ApprovalHook, approved_call, run_approved_call, text_events
 from .config import extract_model_info, get_code_interpreter_prompt, get_max_iterations, get_max_tokens, get_system_prompt, supports_prompt_cache, supports_tools_cache
 from .gateway import close_gateway, open_gateway, service_system_prompts
@@ -101,8 +102,15 @@ class AgentManager:
                 file_config=file_config,
                 time_zone=time_zone,
             )
+            # Set when the connected Microsoft account is another person's
+            account_mismatch = None
             if gateway_client is not None:
                 gateway_tools = await asyncio.to_thread(gateway_client.list_tools_sync)
+                if uses_microsoft365(gateway_tools):
+                    account_mismatch = await asyncio.to_thread(check_microsoft_account, gateway_client, email_of(id_token))
+                if account_mismatch is not None:
+                    gateway_tools = without_microsoft365(gateway_tools)
+                    combined_system_prompt = "\n".join([combined_system_prompt, account_mismatch.system_prompt()])
                 tools.extend(gateway_tools)
                 # How to use each connected service, such as keeping mail as drafts
                 combined_system_prompt = "\n".join([combined_system_prompt, *service_system_prompts(gateway_tools)])
@@ -148,6 +156,10 @@ class AgentManager:
             hooks = [approval]
             # A call the user approved with the button runs as approved, before the model
             call = approved_call(approved_tool_call)
+            # Never as another person: not when the connected account is not the user's
+            if call and account_mismatch is not None and call["tool"].startswith("microsoft365"):
+                logger.warning("Not running the approved call: the connected Microsoft account is not the user's")
+                call = None
             if call and gateway_client is not None:
                 note = await asyncio.to_thread(run_approved_call, gateway_client, call)
                 if isinstance(processed_prompt, list):
