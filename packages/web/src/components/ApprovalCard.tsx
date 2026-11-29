@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PiCalendarCheck } from 'react-icons/pi';
+import { PiCalendarCheck, PiChatText } from 'react-icons/pi';
 import Button from './Button';
 import { approveToolCall, parseApprovalBlock } from '../utils/approval';
 
@@ -24,11 +24,54 @@ const ApprovalCard: React.FC<{ code: string }> = ({ code }) => {
   const block = useMemo(() => parseApprovalBlock(code), [code]);
   const [done, setDone] = useState<null | 'approved' | 'declined'>(null);
 
+  const buttons = done ? (
+    <p className="mt-2 text-xs text-gray-500">
+      {t(`agent_builder.approval_${done}`)}
+    </p>
+  ) : (
+    <div className="mt-3 flex gap-2">
+      <Button
+        onClick={() => {
+          if (!block) return;
+          setDone('approved');
+          approveToolCall({ tool: block.tool, input: block.input });
+        }}>
+        {t('agent_builder.approval_approve')}
+      </Button>
+      <Button outlined onClick={() => setDone('declined')}>
+        {t('agent_builder.approval_decline')}
+      </Button>
+    </div>
+  );
+
   if (!block) {
     return (
       <p className="not-prose text-xs text-gray-400">
         {t('agent_builder.approval_expired')}
       </p>
+    );
+  }
+
+  // A Teams message: who it goes to is in the chat, so show the text to send
+  if (block.tool.endsWith('sendChatMessage')) {
+    const message = block.input as {
+      chatId?: string;
+      body?: { content?: string };
+    };
+    return (
+      <div className="not-prose my-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm">
+        <div className="mb-2 flex items-center gap-1 font-semibold">
+          <PiChatText />
+          {t('agent_builder.approval_chat_title')}
+        </div>
+        <p className="whitespace-pre-wrap rounded bg-white p-2">
+          {message.body?.content}
+        </p>
+        <p className="mt-1 break-all text-xs text-gray-500">
+          {t('agent_builder.approval_chat_id', { id: message.chatId ?? '' })}
+        </p>
+        {buttons}
+      </div>
     );
   }
 
@@ -62,24 +105,7 @@ const ApprovalCard: React.FC<{ code: string }> = ({ code }) => {
             : t('agent_builder.approval_no')}
         </dd>
       </dl>
-      {done ? (
-        <p className="mt-2 text-xs text-gray-500">
-          {t(`agent_builder.approval_${done}`)}
-        </p>
-      ) : (
-        <div className="mt-3 flex gap-2">
-          <Button
-            onClick={() => {
-              setDone('approved');
-              approveToolCall({ tool: block.tool, input: block.input });
-            }}>
-            {t('agent_builder.approval_approve')}
-          </Button>
-          <Button outlined onClick={() => setDone('declined')}>
-            {t('agent_builder.approval_decline')}
-          </Button>
-        </div>
-      )}
+      {buttons}
     </div>
   );
 };

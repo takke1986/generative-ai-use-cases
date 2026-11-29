@@ -62,3 +62,11 @@ def test_the_approved_call_runs_as_approved_and_is_reported():
     note = run_approved_call(FakeGateway(), {"tool": "microsoft365___createEvent", "input": EVENT})
     assert calls == [("microsoft365___createEvent", EVENT)]
     assert "approval button" in note and '"id": "e1"' in note and "Do not call" in note
+
+
+def test_a_teams_message_waits_for_approval_too():
+    hook = ApprovalHook("nonce-1")
+    message = {"chatId": "19:abc", "body": {"content": "Thanks"}}
+    assert before(hook, "microsoft365teams___sendChatMessage", message).cancel_tool
+    assert hook.pending == [{"tool": "microsoft365teams___sendChatMessage", "input": message}]
+    assert before(hook, "microsoft365teams___listChatMessages", {"chatId": "19:abc"}).cancel_tool is False

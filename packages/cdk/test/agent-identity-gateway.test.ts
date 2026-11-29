@@ -121,6 +121,7 @@ describe('external services as the user through a gateway (#1882)', () => {
     expect(targets.map((t) => t.Properties!.Name)).toEqual([
       'microsoft365',
       'microsoft365directory',
+      'microsoft365teams',
     ]);
 
     const [target] = targets;
@@ -135,6 +136,8 @@ describe('external services as the user through a gateway (#1882)', () => {
         'User.ReadBasic.All',
         'Mail.ReadWrite',
         'Calendars.ReadWrite',
+        'Chat.Read',
+        'ChatMessage.Send',
       ])
     );
     // Mail.Send is not asked for: replies are kept as drafts
@@ -195,6 +198,7 @@ describe('external services as the user through a gateway (#1882)', () => {
       'github',
       'microsoft365',
       'microsoft365directory',
+      'microsoft365teams',
     ]);
   });
 });

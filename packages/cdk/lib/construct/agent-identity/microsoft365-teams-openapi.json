@@ -1,0 +1,138 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Microsoft Teams chats for GenU agents",
+    "version": "1.0.0",
+    "description": "The signed-in user's Teams chats. Uses the Microsoft Graph beta endpoint, where query options take no $ prefix. Sending a message waits for the user's approval in GenU."
+  },
+  "servers": [
+    {
+      "url": "https://graph.microsoft.com/beta"
+    }
+  ],
+  "paths": {
+    "/me/chats": {
+      "get": {
+        "operationId": "listMyChats",
+        "summary": "The user's Teams chats (one-on-one and group), with their members and the latest message preview. Use it to find a chat with a colleague.",
+        "parameters": [
+          {
+            "name": "expand",
+            "in": "query",
+            "required": true,
+            "description": "Always this value, to include the members",
+            "schema": {
+              "type": "string",
+              "enum": ["members"],
+              "default": "members"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Chats",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/chats/{chatId}/messages": {
+      "get": {
+        "operationId": "listChatMessages",
+        "summary": "The latest messages of one chat, newest first",
+        "parameters": [
+          {
+            "name": "chatId",
+            "in": "path",
+            "required": true,
+            "description": "The id of the chat, from listMyChats",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "top",
+            "in": "query",
+            "required": false,
+            "description": "How many messages (up to 50)",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Messages",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "sendChatMessage",
+        "summary": "Send a message to one chat as the user. GenU asks the user to approve each message with a button before it is sent.",
+        "parameters": [
+          {
+            "name": "chatId",
+            "in": "path",
+            "required": true,
+            "description": "The id of the chat, from listMyChats",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "body": {
+                    "type": "object",
+                    "properties": {
+                      "contentType": {
+                        "type": "string",
+                        "enum": ["text"]
+                      },
+                      "content": {
+                        "type": "string",
+                        "description": "The text of the message"
+                      }
+                    },
+                    "required": ["content"]
+                  }
+                },
+                "required": ["body"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

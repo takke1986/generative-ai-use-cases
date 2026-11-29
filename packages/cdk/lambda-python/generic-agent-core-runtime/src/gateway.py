@@ -67,6 +67,7 @@ Your microsoft365___ tools use the user's own Microsoft 365 mail and calendar.
 - createEvent sends invitations to the attendees, so GenU asks the user to approve each call with a button: call it once the subject, time and attendees are settled, and the call returns that it waits for the button. Do not ask for a separate "yes" in the chat.
 - Before promising a Teams meeting, check getMyCalendar: if allowedOnlineMeetingProviders does not include teamsForBusiness, Microsoft 365 cannot add a Teams link to the user's events yet. Tell the user before creating the event.
 - When the user asks for an event and a reply about it, create the event first (after the user agrees), then write the reply from the event that was created: its time, and its Teams link if it has one. If a Teams meeting was asked for but the created event has none, say so.
+- For Teams chats, find the chat with listMyChats (its members show who it is with) and read it with listChatMessages. sendChatMessage also waits for the user's approval button: call it with the exact text to send, and do not ask for a separate "yes" in the chat.
 - Times are in the user's time zone; use Tokyo Standard Time unless the user or their profile says otherwise, and write dates with the day of the week.
 """
 

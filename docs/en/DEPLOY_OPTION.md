@@ -782,6 +782,7 @@ The Agent can do the following (Microsoft Graph's `/me`, so only the user's own 
 - Save a reply **as a draft** (nothing is sent; the user reviews and sends it in Outlook)
 - Read events, and suggest times when the user and the attendees are free
 - Look up people in the organization with their name, email address, job title, department and company (to invite colleagues; up to 100). To return the department, this lookup alone uses Microsoft Graph's beta endpoint (`https://graph.microsoft.com/beta`), which may change without notice
+- Read the user's Teams chats and their messages, and send a message to a chat (the user approves each message with an approval card first; this also uses the beta endpoint)
 - Create an event, with a Teams meeting if asked. Attendees get the invitation at once, so the Agent is told to show the event and get the user's agreement in the chat first
 
 As with GitHub, the first use returns a link to connect (Connect). After the user consents in Microsoft, AgentCore Identity keeps the user's token.
@@ -789,7 +790,7 @@ As with GitHub, the first use returns a link to connect (Connect). After the use
 **Prerequisites (administrator)**
 
 1. Register an application in the Microsoft Entra admin center (accounts in this organizational directory only). Note the Application (client) ID and the Directory (tenant) ID, and create a client secret
-2. In API permissions, add the Microsoft Graph **delegated permissions** `User.Read`, `User.ReadBasic.All`, `Mail.ReadWrite`, `Calendars.ReadWrite` and `offline_access`, and grant admin consent if needed (`Mail.Send` is not needed)
+2. In API permissions, add the Microsoft Graph **delegated permissions** `User.Read`, `User.ReadBasic.All`, `Mail.ReadWrite`, `Calendars.ReadWrite`, `Chat.Read`, `ChatMessage.Send` and `offline_access`, and grant admin consent if needed (`Mail.Send` is not needed)
 3. Create a Microsoft OAuth client in AgentCore Identity with the ID and secret (`aws bedrock-agentcore-control create-oauth2-credential-provider --credential-provider-vendor MicrosoftOAuth2`, with `clientId`, `clientSecret` and `tenantId` in `microsoftOauth2ProviderConfig`), in the same Region as GenU
 4. Add the OAuth client's callback URL as a Web redirect URI in the application's Authentication settings in Entra
 5. Set the ARN of the OAuth client to `agentBuilderMicrosoft365CredentialProviderArn` and deploy

@@ -47,6 +47,8 @@ agent_builder:
   approval_approve: Approve and run
   approval_approved: Approved. Running it.
   approval_attendees: Attendees
+  approval_chat_id: 'Chat: {{id}}'
+  approval_chat_title: This sends the following message to a Teams chat. Check it
   approval_decline: Cancel
   approval_declined: Cancelled. Tell the agent in the chat to change it.
   approval_expired: (This approval button has expired)
