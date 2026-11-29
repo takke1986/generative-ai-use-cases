@@ -74,6 +74,8 @@ async def invocations(request: Request):
         code_execution_enabled = request_data.get("code_execution_enabled", False)
         web_search_enabled = request_data.get("web_search_enabled", False)
         gateway_enabled = request_data.get("gateway_enabled", False)
+        # The browser's time zone (an IANA name such as Asia/Tokyo)
+        time_zone = request_data.get("time_zone")
 
         # Validate required fields
         if not model_info:
@@ -114,6 +116,7 @@ async def invocations(request: Request):
                     user_sub=user_sub,
                     file_config=config,
                     gateway_enabled=gateway_enabled,
+                    time_zone=time_zone if isinstance(time_zone, str) else None,
                     # Only a token verified above reaches the gateway as its user
                     id_token=request_data.get("id_token") if user_sub else None,
                 ):

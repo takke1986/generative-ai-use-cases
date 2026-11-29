@@ -4,7 +4,9 @@ import json
 import logging
 import os
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta
 from typing import Any
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import boto3
 from mcp import StdioServerParameters, stdio_client
@@ -26,7 +28,50 @@ except ImportError as e:
     logger.warning(f"Strands code interpreter tool not available: {e}")
     AgentCoreCodeInterpreter = None
 
+
 logger = logging.getLogger(__name__)
+
+WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+# Days listed by get_current_datetime, so that the model reads dates such as
+# "next Tuesday" off the list instead of working out weekdays itself
+CALENDAR_DAYS = 14
+
+
+def resolve_time_zone(name: str | None) -> ZoneInfo:
+    """The user's time zone, from the browser (an IANA name), or UTC."""
+    try:
+        return ZoneInfo(name) if name else ZoneInfo("UTC")
+    except (ZoneInfoNotFoundError, ValueError):
+        logger.warning(f"Unknown time zone {name!r}, using UTC")
+        return ZoneInfo("UTC")
+
+
+def current_datetime_tool(time_zone: ZoneInfo, now=None):
+    """A tool that tells the date, time and weekday in the user's time zone.
+
+    Models misjudge weekdays from a date, so the tool lists the coming days
+    with their weekdays too.
+    """
+
+    @tool
+    def get_current_datetime() -> str:
+        """The current date, time and weekday in the user's time zone, with the weekdays of the next two weeks.
+
+        Call this before working with today, tomorrow, this week, next week or any other relative date,
+        and take weekdays from its list instead of working them out.
+        """
+        current = (now() if now else datetime.now(time_zone)).astimezone(time_zone)
+        lines = [
+            f"Now: {current.strftime('%Y-%m-%d')} ({WEEKDAYS[current.weekday()]}) {current.strftime('%H:%M')} {time_zone.key} (UTC{current.strftime('%z')[:3]}:{current.strftime('%z')[3:]})",
+            "Coming days:",
+        ]
+        for offset in range(1, CALENDAR_DAYS + 1):
+            day = current + timedelta(days=offset)
+            lines.append(f"- {day.strftime('%Y-%m-%d')} {WEEKDAYS[day.weekday()]}")
+        return "\n".join(lines)
+
+    return get_current_datetime
+
 
 # AgentCore Web Search (InvokeWebSearch). The API accepts a query of up to
 # 200 characters and 1 to 25 results.
@@ -307,6 +352,7 @@ class ToolManager:
         mcp_servers=None,
         user_sub: str | None = None,
         file_config: dict | None = None,
+        time_zone: str | None = None,
     ) -> list[Any]:
         """
         Get tools with optional code execution and MCP servers.
@@ -327,7 +373,8 @@ class ToolManager:
         logger.info(f"get_tools_with_options called with code_execution_enabled={code_execution_enabled}, web_search_enabled={web_search_enabled}")
         logger.info(f"mcp_servers parameter: {mcp_servers} (type: {type(mcp_servers)})")
 
-        all_tools = []
+        # Every agent knows today's date and weekday in the user's time zone
+        all_tools = [current_datetime_tool(resolve_time_zone(time_zone))]
         self.code_interpreter = None
 
         # Handle MCP servers based on parameter

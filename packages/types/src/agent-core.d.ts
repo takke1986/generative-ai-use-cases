@@ -14,6 +14,8 @@ export type AgentCoreRequest = StrandsRequest & {
   code_execution_enabled?: boolean;
   // The caller's Cognito id token. The runtime stores output files under its user.
   id_token?: string;
+  // The browser's time zone (IANA), in which the agents tell dates
+  time_zone?: string;
 };
 
 export type AgentCoreStreamResponse = StrandsStreamEvent;

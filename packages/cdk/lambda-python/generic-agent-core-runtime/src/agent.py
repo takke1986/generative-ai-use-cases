@@ -66,6 +66,7 @@ class AgentManager:
         file_config: dict | None = None,
         gateway_enabled: bool | None = False,
         id_token: str | None = None,
+        time_zone: str | None = None,
     ) -> AsyncGenerator[str]:
         """Process a request and yield streaming responses as raw events"""
         gateway_client = None
@@ -95,6 +96,7 @@ class AgentManager:
                 mcp_servers=mcp_servers,
                 user_sub=user_sub,
                 file_config=file_config,
+                time_zone=time_zone,
             )
             if gateway_client is not None:
                 gateway_tools = await asyncio.to_thread(gateway_client.list_tools_sync)

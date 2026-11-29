@@ -17,7 +17,11 @@ WORKSPACE_DIR = "/tmp/ws"
 
 DEFAULT_MAX_ITERATIONS = 20
 
-FIXED_SYSTEM_PROMPT = f"""## About File Output
+FIXED_SYSTEM_PROMPT = f"""## About Dates
+- You do not know today's date. Before working with today, tomorrow, this week, next week or any other relative date, call `get_current_datetime`.
+- Take weekdays from its list; do not work them out from a date yourself. Write dates with their weekday.
+
+## About File Output
 - You are running on AWS Bedrock AgentCore. Therefore, when writing files, always write them under `{WORKSPACE_DIR}`.
 - Similarly, if you need a workspace, please use the `{WORKSPACE_DIR}` directory. Do not ask the user about their current workspace. It's always `{WORKSPACE_DIR}`.
 - Also, users cannot directly access files written under `{WORKSPACE_DIR}`. So when submitting these files to users, *always upload them to S3 using the `upload_file_to_s3_and_retrieve_s3_url` tool and provide the S3 URL*. The S3 URL must be included in the final output.

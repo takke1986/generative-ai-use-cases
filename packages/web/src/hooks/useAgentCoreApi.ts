@@ -197,6 +197,8 @@ const useAgentCoreApi = (id: string) => {
           ...(req.gatewayEnabled !== undefined && {
             gateway_enabled: req.gatewayEnabled,
           }),
+          // The agents tell dates in the user's time zone
+          time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         };
 
         console.log(
