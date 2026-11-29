@@ -802,6 +802,7 @@ const envs: Record<string, Partial<StackInput>> = {
 - Teams のチャットの一覧と、チャットのメッセージを読む。チャットにメッセージを送る (送る前に、画面の承認カードで利用者が承認します。この操作も beta の窓口を使います)
 - 自分が入っているチームとチャネルの一覧、チャネルの投稿を読む。チャネルに投稿する (送る前に承認カードで承認します)
 - SharePoint と OneDrive の、利用者が開けるファイルの検索 (ファイル名、一致した部分の抜粋、場所、リンク。ファイルの中身全体は読めません)
+- Teams の会議の文字起こしを読む (会議中に文字起こしを開始した会議だけ。議事録づくりに使います)
 - 予定を作る (Teams 会議をつけることもできます)。出席者には招待がすぐに届くため、Agent は作る前に内容を見せて、チャットで了承をもらうよう指示されています
 
 GitHub と同じく、初めて使うときは接続のリンク (Connect) が出ます。ユーザーが Microsoft で許可すると、トークンはユーザーごとに AgentCore Identity が保管します。
@@ -809,7 +810,7 @@ GitHub と同じく、初めて使うときは接続のリンク (Connect) が�
 **事前準備 (管理者)**
 
 1. Microsoft Entra 管理センターでアプリを登録します (サポートされているアカウントの種類は、組織のディレクトリのみ)。アプリケーション (クライアント) ID とディレクトリ (テナント) ID を控え、クライアント シークレットを作成します
-2. API のアクセス許可で、Microsoft Graph の**委任されたアクセス許可**に `User.Read`、`User.ReadBasic.All`、`Mail.ReadWrite`、`Calendars.ReadWrite`、`Chat.Read`、`ChatMessage.Send`、`Team.ReadBasic.All`、`Channel.ReadBasic.All`、`ChannelMessage.Read.All` (管理者の同意が必要)、`ChannelMessage.Send`、`Files.Read.All`、`Sites.Read.All`、`offline_access` を追加します。必要に応じて管理者の同意を与えます (`Mail.Send` は不要です)
+2. API のアクセス許可で、Microsoft Graph の**委任されたアクセス許可**に `User.Read`、`User.ReadBasic.All`、`Mail.ReadWrite`、`Calendars.ReadWrite`、`Chat.Read`、`ChatMessage.Send`、`Team.ReadBasic.All`、`Channel.ReadBasic.All`、`ChannelMessage.Read.All` (管理者の同意が必要)、`ChannelMessage.Send`、`Files.Read.All`、`Sites.Read.All`、`OnlineMeetings.Read`、`OnlineMeetingTranscript.Read.All` (管理者の同意が必要)、`offline_access` を追加します。必要に応じて管理者の同意を与えます (`Mail.Send` は不要です)
 3. 控えた ID とシークレットで、AgentCore Identity に Microsoft の OAuth クライアントを作成します (`aws bedrock-agentcore-control create-oauth2-credential-provider --credential-provider-vendor MicrosoftOAuth2`、`microsoftOauth2ProviderConfig` に `clientId`、`clientSecret`、`tenantId`)。GenU と同じリージョンに作成してください
 4. 作成した OAuth クライアントの callback URL を、Entra のアプリの「認証」で Web のリダイレクト URI に追加します
 5. OAuth クライアントの ARN を `agentBuilderMicrosoft365CredentialProviderArn` に指定してデプロイします

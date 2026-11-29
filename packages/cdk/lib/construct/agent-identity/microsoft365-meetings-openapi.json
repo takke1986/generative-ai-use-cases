@@ -1,0 +1,121 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Microsoft Teams meeting transcripts for GenU agents",
+    "version": "1.0.0",
+    "description": "Transcripts of the Teams meetings the signed-in user can read. Uses the Microsoft Graph beta endpoint, where query options take no $ prefix. A transcript exists only when transcription was started in the meeting, and appears after the meeting ends."
+  },
+  "servers": [
+    {
+      "url": "https://graph.microsoft.com/beta"
+    }
+  ],
+  "paths": {
+    "/me/onlineMeetings": {
+      "get": {
+        "operationId": "findOnlineMeeting",
+        "summary": "Find the Teams meeting of an event, by the join URL in the event's onlineMeeting.joinUrl (from listMyEvents). Returns the meeting with its id.",
+        "parameters": [
+          {
+            "name": "filter",
+            "in": "query",
+            "required": true,
+            "description": "Always JoinWebUrl eq '<the join URL>', with the join URL exactly as in the event",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The meeting",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/onlineMeetings/{meetingId}/transcripts": {
+      "get": {
+        "operationId": "listMeetingTranscripts",
+        "summary": "The transcripts of one meeting",
+        "parameters": [
+          {
+            "name": "meetingId",
+            "in": "path",
+            "required": true,
+            "description": "The id of the meeting, from findOnlineMeeting",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Transcripts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/onlineMeetings/{meetingId}/transcripts/{transcriptId}/content": {
+      "get": {
+        "operationId": "getTranscriptContent",
+        "summary": "The text of one transcript (WebVTT: who said what, when)",
+        "parameters": [
+          {
+            "name": "meetingId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "transcriptId",
+            "in": "path",
+            "required": true,
+            "description": "The id of the transcript, from listMeetingTranscripts",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": true,
+            "description": "Always text/vtt",
+            "schema": {
+              "type": "string",
+              "enum": ["text/vtt"],
+              "default": "text/vtt"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The transcript",
+            "content": {
+              "text/vtt": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

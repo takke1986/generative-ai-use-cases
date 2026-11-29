@@ -45,6 +45,11 @@ const MICROSOFT365_FILES_OPENAPI = fs.readFileSync(
   path.join(__dirname, 'agent-identity', 'microsoft365-files-openapi.json'),
   'utf8'
 );
+// Transcripts of the user's Teams meetings, for minutes
+const MICROSOFT365_MEETINGS_OPENAPI = fs.readFileSync(
+  path.join(__dirname, 'agent-identity', 'microsoft365-meetings-openapi.json'),
+  'utf8'
+);
 // Delegated Microsoft Graph permissions the user consents to. offline_access
 // lets AgentCore Identity refresh the user's token.
 export const MICROSOFT365_SCOPES = [
@@ -66,6 +71,9 @@ export const MICROSOFT365_SCOPES = [
   // SharePoint and OneDrive search
   'Files.Read.All',
   'Sites.Read.All',
+  // Meeting transcripts: find the meeting of an event, then its transcript
+  'OnlineMeetings.Read',
+  'OnlineMeetingTranscript.Read.All',
 ];
 
 /** The path of the web client that completes a user's consent */
@@ -262,6 +270,17 @@ export class AgentIdentityGateway extends Construct {
         targetConfiguration: {
           mcp: {
             openApiSchema: { inlinePayload: MICROSOFT365_FILES_OPENAPI },
+          },
+        },
+        credentialProviderConfigurations: credentials,
+      }),
+      new CfnGatewayTarget(this, 'Microsoft365MeetingsTarget', {
+        gatewayIdentifier: this.gateway.attrGatewayIdentifier,
+        name: 'microsoft365meetings',
+        description: 'Teams meeting transcripts, as the user',
+        targetConfiguration: {
+          mcp: {
+            openApiSchema: { inlinePayload: MICROSOFT365_MEETINGS_OPENAPI },
           },
         },
         credentialProviderConfigurations: credentials,

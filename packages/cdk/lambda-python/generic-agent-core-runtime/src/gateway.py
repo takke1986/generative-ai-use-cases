@@ -70,6 +70,7 @@ Your microsoft365___ tools use the user's own Microsoft 365 mail and calendar.
 - For Teams chats, find the chat with listMyChats (its members show who it is with) and read it with listChatMessages. sendChatMessage also waits for the user's approval button: call it with the exact text to send, and do not ask for a separate "yes" in the chat.
 - For team channels, find the team with listMyTeams and the channel with listTeamChannels, then read posts with listChannelMessages. sendChannelMessage waits for the approval button like sendChatMessage.
 - To find documents, use searchFiles (SharePoint and OneDrive, only what the user can open) and answer with the file names, links and the matching snippets. It cannot read a whole file; say so if the user needs more than the snippets.
+- For minutes of a Teams meeting: get the event with listMyEvents, pass its onlineMeeting.joinUrl to findOnlineMeeting, then listMeetingTranscripts and getTranscriptContent. Write the minutes only from the transcript (decisions, action items with owners and dates). If there is no transcript, say transcription was not started in that meeting; do not guess what was said.
 - Times are in the user's time zone; use Tokyo Standard Time unless the user or their profile says otherwise, and write dates with the day of the week.
 """
 
