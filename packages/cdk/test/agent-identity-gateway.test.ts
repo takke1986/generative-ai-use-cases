@@ -122,6 +122,7 @@ describe('external services as the user through a gateway (#1882)', () => {
       'microsoft365',
       'microsoft365directory',
       'microsoft365teams',
+      'microsoft365files',
     ]);
 
     const [target] = targets;
@@ -198,6 +199,7 @@ describe('external services as the user through a gateway (#1882)', () => {
       'github',
       'microsoft365',
       'microsoft365directory',
+      'microsoft365files',
       'microsoft365teams',
     ]);
   });

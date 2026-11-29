@@ -1,0 +1,96 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Microsoft 365 files for GenU agents",
+    "version": "1.0.0",
+    "description": "Search the SharePoint and OneDrive files that the signed-in user can open."
+  },
+  "servers": [
+    {
+      "url": "https://graph.microsoft.com/v1.0"
+    }
+  ],
+  "paths": {
+    "/search/query": {
+      "post": {
+        "operationId": "searchFiles",
+        "summary": "Search the SharePoint and OneDrive files the user can open. Returns the file name, a snippet of the text that matched, where it is and a link. It cannot return the whole content of a file.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "requests": {
+                    "type": "array",
+                    "description": "Always one request",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "entityTypes": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": ["driveItem"]
+                          },
+                          "description": "Always [\"driveItem\"]"
+                        },
+                        "query": {
+                          "type": "object",
+                          "properties": {
+                            "queryString": {
+                              "type": "string",
+                              "description": "The words to search for"
+                            }
+                          },
+                          "required": ["queryString"]
+                        },
+                        "size": {
+                          "type": "integer",
+                          "description": "How many results (up to 25)"
+                        }
+                      },
+                      "required": ["entityTypes", "query"]
+                    }
+                  }
+                },
+                "required": ["requests"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Results",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/drive/recent": {
+      "get": {
+        "operationId": "listRecentFiles",
+        "summary": "Files the user used recently in OneDrive and SharePoint",
+        "responses": {
+          "200": {
+            "description": "Files",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

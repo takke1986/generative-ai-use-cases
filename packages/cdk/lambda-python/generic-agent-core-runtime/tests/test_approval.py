@@ -70,3 +70,10 @@ def test_a_teams_message_waits_for_approval_too():
     assert before(hook, "microsoft365teams___sendChatMessage", message).cancel_tool
     assert hook.pending == [{"tool": "microsoft365teams___sendChatMessage", "input": message}]
     assert before(hook, "microsoft365teams___listChatMessages", {"chatId": "19:abc"}).cancel_tool is False
+
+
+def test_a_channel_post_waits_for_approval_too():
+    hook = ApprovalHook("nonce-1")
+    post = {"teamId": "t1", "channelId": "c1", "body": {"content": "Minutes"}}
+    assert before(hook, "microsoft365teams___sendChannelMessage", post).cancel_tool
+    assert before(hook, "microsoft365files___searchFiles", {"requests": []}).cancel_tool is False

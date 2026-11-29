@@ -53,7 +53,8 @@ const ApprovalCard: React.FC<{ code: string }> = ({ code }) => {
   }
 
   // A Teams message: who it goes to is in the chat, so show the text to send
-  if (block.tool.endsWith('sendChatMessage')) {
+  const isChannel = block.tool.endsWith('sendChannelMessage');
+  if (block.tool.endsWith('sendChatMessage') || isChannel) {
     const message = block.input as {
       chatId?: string;
       body?: { content?: string };
@@ -62,14 +63,20 @@ const ApprovalCard: React.FC<{ code: string }> = ({ code }) => {
       <div className="not-prose my-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm">
         <div className="mb-2 flex items-center gap-1 font-semibold">
           <PiChatText />
-          {t('agent_builder.approval_chat_title')}
+          {t(
+            isChannel
+              ? 'agent_builder.approval_channel_title'
+              : 'agent_builder.approval_chat_title'
+          )}
         </div>
         <p className="whitespace-pre-wrap rounded bg-white p-2">
           {message.body?.content}
         </p>
-        <p className="mt-1 break-all text-xs text-gray-500">
-          {t('agent_builder.approval_chat_id', { id: message.chatId ?? '' })}
-        </p>
+        {!isChannel && (
+          <p className="mt-1 break-all text-xs text-gray-500">
+            {t('agent_builder.approval_chat_id', { id: message.chatId ?? '' })}
+          </p>
+        )}
         {buttons}
       </div>
     );

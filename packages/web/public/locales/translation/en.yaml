@@ -47,6 +47,7 @@ agent_builder:
   approval_approve: Approve and run
   approval_approved: Approved. Running it.
   approval_attendees: Attendees
+  approval_channel_title: This posts the following to a team channel. Check it
   approval_chat_id: 'Chat: {{id}}'
   approval_chat_title: This sends the following message to a Teams chat. Check it
   approval_decline: Cancel

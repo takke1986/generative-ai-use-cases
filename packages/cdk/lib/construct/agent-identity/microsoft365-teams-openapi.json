@@ -3,7 +3,7 @@
   "info": {
     "title": "Microsoft Teams chats for GenU agents",
     "version": "1.0.0",
-    "description": "The signed-in user's Teams chats. Uses the Microsoft Graph beta endpoint, where query options take no $ prefix. Sending a message waits for the user's approval in GenU."
+    "description": "The signed-in user's Teams chats and team channels. Uses the Microsoft Graph beta endpoint, where query options take no $ prefix. Sending a message or a post waits for the user's approval in GenU."
   },
   "servers": [
     {
@@ -123,6 +123,160 @@
         "responses": {
           "201": {
             "description": "The message",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/joinedTeams": {
+      "get": {
+        "operationId": "listMyTeams",
+        "summary": "The teams the user is a member of",
+        "responses": {
+          "200": {
+            "description": "Teams",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/teams/{teamId}/channels": {
+      "get": {
+        "operationId": "listTeamChannels",
+        "summary": "The channels of one team",
+        "parameters": [
+          {
+            "name": "teamId",
+            "in": "path",
+            "required": true,
+            "description": "The id of the team, from listMyTeams",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Channels",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/teams/{teamId}/channels/{channelId}/messages": {
+      "get": {
+        "operationId": "listChannelMessages",
+        "summary": "The latest posts of one channel, newest first",
+        "parameters": [
+          {
+            "name": "teamId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "channelId",
+            "in": "path",
+            "required": true,
+            "description": "The id of the channel, from listTeamChannels",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "top",
+            "in": "query",
+            "required": false,
+            "description": "How many posts (up to 50)",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Posts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "sendChannelMessage",
+        "summary": "Post a message to one channel as the user. GenU asks the user to approve each post with a button before it is sent.",
+        "parameters": [
+          {
+            "name": "teamId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "channelId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "body": {
+                    "type": "object",
+                    "properties": {
+                      "contentType": {
+                        "type": "string",
+                        "enum": ["text"]
+                      },
+                      "content": {
+                        "type": "string",
+                        "description": "The text of the post"
+                      }
+                    },
+                    "required": ["content"]
+                  }
+                },
+                "required": ["body"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The post",
             "content": {
               "application/json": {
                 "schema": {

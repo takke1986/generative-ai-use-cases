@@ -40,6 +40,11 @@ const MICROSOFT365_TEAMS_OPENAPI = fs.readFileSync(
   path.join(__dirname, 'agent-identity', 'microsoft365-teams-openapi.json'),
   'utf8'
 );
+// The SharePoint and OneDrive files the user can open: search and recent
+const MICROSOFT365_FILES_OPENAPI = fs.readFileSync(
+  path.join(__dirname, 'agent-identity', 'microsoft365-files-openapi.json'),
+  'utf8'
+);
 // Delegated Microsoft Graph permissions the user consents to. offline_access
 // lets AgentCore Identity refresh the user's token.
 export const MICROSOFT365_SCOPES = [
@@ -53,6 +58,14 @@ export const MICROSOFT365_SCOPES = [
   // Teams chats: read them, and send a message the user approved
   'Chat.Read',
   'ChatMessage.Send',
+  // Team channels: list them, read posts, and post what the user approved
+  'Team.ReadBasic.All',
+  'Channel.ReadBasic.All',
+  'ChannelMessage.Read.All',
+  'ChannelMessage.Send',
+  // SharePoint and OneDrive search
+  'Files.Read.All',
+  'Sites.Read.All',
 ];
 
 /** The path of the web client that completes a user's consent */
@@ -238,6 +251,17 @@ export class AgentIdentityGateway extends Construct {
         targetConfiguration: {
           mcp: {
             openApiSchema: { inlinePayload: MICROSOFT365_TEAMS_OPENAPI },
+          },
+        },
+        credentialProviderConfigurations: credentials,
+      }),
+      new CfnGatewayTarget(this, 'Microsoft365FilesTarget', {
+        gatewayIdentifier: this.gateway.attrGatewayIdentifier,
+        name: 'microsoft365files',
+        description: 'SharePoint and OneDrive files, as the user',
+        targetConfiguration: {
+          mcp: {
+            openApiSchema: { inlinePayload: MICROSOFT365_FILES_OPENAPI },
           },
         },
         credentialProviderConfigurations: credentials,

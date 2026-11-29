@@ -20,7 +20,7 @@ from strands.hooks import BeforeToolCallEvent, HookProvider, HookRegistry
 logger = logging.getLogger(__name__)
 
 # Tools whose call waits for the user's approval
-APPROVAL_TOOLS = {"microsoft365___createEvent", "microsoft365teams___sendChatMessage"}
+APPROVAL_TOOLS = {"microsoft365___createEvent", "microsoft365teams___sendChatMessage", "microsoft365teams___sendChannelMessage"}
 # The language of the code block that the screen shows as approval buttons
 APPROVAL_BLOCK = "genuapproval"
 

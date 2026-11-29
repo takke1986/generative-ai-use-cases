@@ -47,6 +47,7 @@ agent_builder:
   approval_approve: 承認して実行
   approval_approved: 承認しました。実行しています。
   approval_attendees: 出席者
+  approval_channel_title: チームのチャネルに次の内容を投稿します。内容を確認してください
   approval_chat_id: 送り先のチャット：{{id}}
   approval_chat_title: Teams のチャットに次のメッセージを送ります。内容を確認してください
   approval_decline: やめる
