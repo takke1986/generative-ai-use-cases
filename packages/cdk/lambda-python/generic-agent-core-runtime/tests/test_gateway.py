@@ -116,3 +116,5 @@ def test_microsoft365_tools_bring_their_instructions():
     assert "never sent" in MICROSOFT365_SYSTEM_PROMPT and "agrees" in MICROSOFT365_SYSTEM_PROMPT
     # No claims about the calendar or mail without checking them
     assert "without checking" in MICROSOFT365_SYSTEM_PROMPT and "listColleagues" in MICROSOFT365_SYSTEM_PROMPT
+    # The reply follows the event that was actually created
+    assert "create the event first" in MICROSOFT365_SYSTEM_PROMPT
