@@ -21,6 +21,22 @@ const GITHUB_TOOLS = fs.readFileSync(
   'utf8'
 );
 
+// The user's own mail and calendar through Microsoft Graph: read mail, save
+// reply drafts (never send), find free times and add events
+const MICROSOFT365_OPENAPI = fs.readFileSync(
+  path.join(__dirname, 'agent-identity', 'microsoft365-openapi.json'),
+  'utf8'
+);
+// Delegated Microsoft Graph permissions the user consents to. offline_access
+// lets AgentCore Identity refresh the user's token.
+export const MICROSOFT365_SCOPES = [
+  'openid',
+  'offline_access',
+  'User.Read',
+  'Mail.ReadWrite',
+  'Calendars.ReadWrite',
+];
+
 /** The path of the web client that completes a user's consent */
 export const OAUTH_CALLBACK_PATH = '/oauth/callback';
 
@@ -28,9 +44,11 @@ export interface AgentIdentityGatewayProps {
   readonly envSuffix: string;
   readonly userPoolId: string;
   readonly userPoolClientId: string;
-  // The AgentCore Identity OAuth client for GitHub, created by the
-  // administrator with the GitHub App's client id and secret
-  readonly githubCredentialProviderArn: string;
+  // The AgentCore Identity OAuth clients of the services, created by the
+  // administrator: GitHub with the GitHub App's client id and secret,
+  // Microsoft 365 with the Entra app registration's. At least one is set.
+  readonly githubCredentialProviderArn?: string | null;
+  readonly microsoft365CredentialProviderArn?: string | null;
 }
 
 /**
@@ -127,8 +145,70 @@ export class AgentIdentityGateway extends Construct {
     });
   }
 
-  /** The GitHub target; its consent returns to the web client at webUrl */
-  addGitHubTarget(webUrl: string): CfnGatewayTarget {
+  /**
+   * The targets of the services the deployment configured; a user's consent
+   * returns to the web client at webUrl.
+   */
+  addTargets(webUrl: string): CfnGatewayTarget[] {
+    return [
+      ...(this.props.githubCredentialProviderArn
+        ? [this.addGitHubTarget(webUrl, this.props.githubCredentialProviderArn)]
+        : []),
+      ...(this.props.microsoft365CredentialProviderArn
+        ? [
+            this.addMicrosoft365Target(
+              webUrl,
+              this.props.microsoft365CredentialProviderArn
+            ),
+          ]
+        : []),
+    ];
+  }
+
+  private oauthAsUser(providerArn: string, scopes: string[], webUrl: string) {
+    return [
+      {
+        credentialProviderType: 'OAUTH',
+        credentialProvider: {
+          oauthCredentialProvider: {
+            providerArn,
+            scopes,
+            grantType: 'AUTHORIZATION_CODE',
+            defaultReturnUrl: `${webUrl}${OAUTH_CALLBACK_PATH}`,
+          },
+        },
+      },
+    ];
+  }
+
+  /**
+   * Microsoft 365 (Microsoft Graph), as the user: the operations are given as
+   * an OpenAPI schema, and Graph is called with the user's delegated token.
+   */
+  private addMicrosoft365Target(
+    webUrl: string,
+    providerArn: string
+  ): CfnGatewayTarget {
+    return new CfnGatewayTarget(this, 'Microsoft365Target', {
+      gatewayIdentifier: this.gateway.attrGatewayIdentifier,
+      name: 'microsoft365',
+      description: 'Microsoft 365 mail and calendar, as the user',
+      targetConfiguration: {
+        mcp: { openApiSchema: { inlinePayload: MICROSOFT365_OPENAPI } },
+      },
+      credentialProviderConfigurations: this.oauthAsUser(
+        providerArn,
+        MICROSOFT365_SCOPES,
+        webUrl
+      ),
+    });
+  }
+
+  /** The GitHub target (its read-only MCP tools) */
+  private addGitHubTarget(
+    webUrl: string,
+    providerArn: string
+  ): CfnGatewayTarget {
     return new CfnGatewayTarget(this, 'GitHubTarget', {
       gatewayIdentifier: this.gateway.attrGatewayIdentifier,
       name: 'github',
@@ -141,19 +221,11 @@ export class AgentIdentityGateway extends Construct {
           },
         },
       },
-      credentialProviderConfigurations: [
-        {
-          credentialProviderType: 'OAUTH',
-          credentialProvider: {
-            oauthCredentialProvider: {
-              providerArn: this.props.githubCredentialProviderArn,
-              scopes: [],
-              grantType: 'AUTHORIZATION_CODE',
-              defaultReturnUrl: `${webUrl}${OAUTH_CALLBACK_PATH}`,
-            },
-          },
-        },
-      ],
+      credentialProviderConfigurations: this.oauthAsUser(
+        providerArn,
+        [],
+        webUrl
+      ),
     });
   }
 }

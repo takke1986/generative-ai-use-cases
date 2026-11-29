@@ -174,6 +174,9 @@ const baseStackInputSchema = z.object({
   // with a GitHub App). With it, agents can use GitHub as the user through
   // an AgentCore Gateway (#1882).
   agentBuilderGitHubCredentialProviderArn: z.string().nullish(),
+  // Microsoft 365 (mail and calendar) as the user: the AgentCore Identity
+  // OAuth client made with the Entra app registration's client id and secret
+  agentBuilderMicrosoft365CredentialProviderArn: z.string().nullish(),
   agentCoreExternalRuntimes: z
     .array(
       z.object({

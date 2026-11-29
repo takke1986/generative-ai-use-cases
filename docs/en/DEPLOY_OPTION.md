@@ -730,7 +730,7 @@ const envs: Record<string, Partial<StackInput>> = {
 
 #### Using GitHub as the user
 
-Specifying `agentBuilderGitHubCredentialProviderArn` lets Agents use GitHub **as the user** (read only: the user's own profile, repositories, issues, pull requests and file contents). In the "External Services" section of the Agent form, users can choose whether each Agent uses GitHub.
+Specifying `agentBuilderGitHubCredentialProviderArn` lets Agents use GitHub **as the user** (read only: the user's own profile, repositories, issues, pull requests and file contents). In the "External Services" section of the Agent form, users can choose whether each Agent uses it.
 
 An AgentCore Gateway that takes the user's Cognito ID token is created and connected to the official GitHub MCP server (`https://api.githubcopilot.com/mcp`). AgentCore Identity keeps each user's GitHub token; GenU does not store it in its database.
 
@@ -771,6 +771,44 @@ const envs: Record<string, Partial<StackInput>> = {
 
 > [!NOTE]
 > The AgentCore Gateway is charged. See the [Amazon Bedrock AgentCore pricing page](https://aws.amazon.com/bedrock/agentcore/pricing/) for details.
+
+#### Use Microsoft 365 as the user
+
+Specifying `agentBuilderMicrosoft365CredentialProviderArn` lets Agents use the user's Microsoft 365 mail and calendar **as the user**. It can be set together with GitHub. In the "External Services" section of the Agent form, users can choose whether each Agent uses them.
+
+The Agent can do the following (Microsoft Graph's `/me`, so only the user's own mailbox and calendar):
+
+- Read the user's profile, the newest 10 messages in the inbox and a message's body
+- Save a reply **as a draft** (nothing is sent; the user reviews and sends it in Outlook)
+- Read events, and suggest times when the user and the attendees are free
+- Create an event, with a Teams meeting if asked. Attendees get the invitation at once, so the Agent is told to show the event and get the user's agreement in the chat first
+
+As with GitHub, the first use returns a link to connect (Connect). After the user consents in Microsoft, AgentCore Identity keeps the user's token.
+
+**Prerequisites (administrator)**
+
+1. Register an application in the Microsoft Entra admin center (accounts in this organizational directory only). Note the Application (client) ID and the Directory (tenant) ID, and create a client secret
+2. In API permissions, add the Microsoft Graph **delegated permissions** `User.Read`, `Mail.ReadWrite`, `Calendars.ReadWrite` and `offline_access`, and grant admin consent if needed (`Mail.Send` is not needed)
+3. Create a Microsoft OAuth client in AgentCore Identity with the ID and secret (`aws bedrock-agentcore-control create-oauth2-credential-provider --credential-provider-vendor MicrosoftOAuth2`, with `clientId`, `clientSecret` and `tenantId` in `microsoftOauth2ProviderConfig`), in the same Region as GenU
+4. Add the OAuth client's callback URL as a Web redirect URI in the application's Authentication settings in Entra
+5. Set the ARN of the OAuth client to `agentBuilderMicrosoft365CredentialProviderArn` and deploy
+
+```typescript
+// parameter.ts
+const envs: Record<string, Partial<StackInput>> = {
+  dev: {
+    agentBuilderEnabled: true,
+    agentBuilderMicrosoft365CredentialProviderArn:
+      'arn:aws:bedrock-agentcore:<region>:<account>:token-vault/default/oauth2credentialprovider/<name>',
+  },
+};
+```
+
+> [!TIP]
+> To sign in to GenU with Microsoft too, connect Entra ID with [SAML Authentication](#saml-authentication). In a browser already signed in, connecting asks for no password.
+
+> [!WARNING]
+> The agent may follow instructions written in an email (prompt injection). For agents that read mail from outside the organization, we recommend not using web search, code execution or MCP servers that can send data out together with it.
 
 ### Enabling Voice Chat Use Case
 

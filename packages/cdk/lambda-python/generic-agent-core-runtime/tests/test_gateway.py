@@ -5,7 +5,7 @@ import asyncio
 from strands.tools.mcp import MCPClient
 
 from src import agent as agent_module
-from src.gateway import FORCE_AUTHENTICATION, GATEWAY_SYSTEM_PROMPT, GatewayClient
+from src.gateway import FORCE_AUTHENTICATION, GATEWAY_SYSTEM_PROMPT, MICROSOFT365_SYSTEM_PROMPT, GatewayClient, service_system_prompts
 
 URL = "https://gw.example/mcp"
 
@@ -107,3 +107,10 @@ def test_forced_authentication_is_tried_only_once(monkeypatch):
     result, metas = call(monkeypatch, [STALE, STALE])
     assert metas == [None, FORCE_AUTHENTICATION]
     assert result == STALE
+
+
+def test_microsoft365_tools_bring_their_instructions():
+    # Drafts only, and a confirmation before invitations go out
+    assert service_system_prompts(["microsoft365___createReplyDraft"]) == [MICROSOFT365_SYSTEM_PROMPT]
+    assert service_system_prompts(["github___get_me"]) == []
+    assert "never sent" in MICROSOFT365_SYSTEM_PROMPT and "agrees" in MICROSOFT365_SYSTEM_PROMPT

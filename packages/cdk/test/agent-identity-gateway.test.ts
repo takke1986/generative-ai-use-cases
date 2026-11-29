@@ -12,6 +12,9 @@ type Resource = { Type: string; Properties?: Record<string, any> }; // eslint-di
 const PROVIDER =
   'arn:aws:bedrock-agentcore:us-east-1:123456890123:token-vault/default/oauth2credentialprovider/genu-github';
 
+const MICROSOFT365_PROVIDER =
+  'arn:aws:bedrock-agentcore:us-east-1:123456890123:token-vault/default/oauth2credentialprovider/genu-microsoft365';
+
 const mainStack = (input: Partial<typeof stackInput>) => {
   const app = new cdk.App({
     context: {
@@ -105,5 +108,72 @@ describe('external services as the user through a gateway (#1882)', () => {
     expect(json).toContain('bedrock-agentcore:CompleteResourceTokenAuth');
     expect(json).toContain('secretsmanager:GetSecretValue');
     expect(json).toContain('bedrock-agentcore-identity!default/oauth2/*');
+  });
+
+  test('connects Microsoft 365 with its own OAuth client, as an OpenAPI target', () => {
+    const resources = mainStack({
+      agentBuilderEnabled: true,
+      agentBuilderMicrosoft365CredentialProviderArn: MICROSOFT365_PROVIDER,
+    });
+    expect(ofType(resources, 'AWS::BedrockAgentCore::Gateway')).toHaveLength(1);
+    const targets = ofType(resources, 'AWS::BedrockAgentCore::GatewayTarget');
+    // Only the services the deployment configured
+    expect(targets.map((t) => t.Properties!.Name)).toEqual(['microsoft365']);
+
+    const [target] = targets;
+    const oauth =
+      target.Properties!.CredentialProviderConfigurations[0].CredentialProvider
+        .OauthCredentialProvider;
+    expect(oauth.ProviderArn).toBe(MICROSOFT365_PROVIDER);
+    expect(oauth.GrantType).toBe('AUTHORIZATION_CODE');
+    expect(oauth.Scopes).toEqual(
+      expect.arrayContaining([
+        'offline_access',
+        'Mail.ReadWrite',
+        'Calendars.ReadWrite',
+      ])
+    );
+    // Mail.Send is not asked for: replies are kept as drafts
+    expect(oauth.Scopes).not.toContain('Mail.Send');
+
+    const spec = JSON.parse(
+      target.Properties!.TargetConfiguration.Mcp.OpenApiSchema.InlinePayload
+    );
+    expect(spec.servers[0].url).toBe('https://graph.microsoft.com/v1.0');
+    const operations = Object.values(spec.paths).flatMap((path) =>
+      Object.values(path as Record<string, { operationId: string }>).map(
+        (op) => op.operationId
+      )
+    );
+    expect(operations).toEqual(
+      expect.arrayContaining([
+        'listInboxMessages',
+        'createReplyDraft',
+        'findMeetingTimes',
+        'createEvent',
+      ])
+    );
+    // Only the user's own mailbox and calendar, and nothing that sends mail
+    expect(Object.keys(spec.paths).every((p) => p.startsWith('/me'))).toBe(
+      true
+    );
+    expect(
+      Object.keys(spec.paths).some((p) => /sendMail|\/send$|\/reply$/.test(p))
+    ).toBe(false);
+  });
+
+  test('connects both services when both are configured', () => {
+    const targets = ofType(
+      mainStack({
+        agentBuilderEnabled: true,
+        agentBuilderGitHubCredentialProviderArn: PROVIDER,
+        agentBuilderMicrosoft365CredentialProviderArn: MICROSOFT365_PROVIDER,
+      }),
+      'AWS::BedrockAgentCore::GatewayTarget'
+    );
+    expect(targets.map((t) => t.Properties!.Name).sort()).toEqual([
+      'github',
+      'microsoft365',
+    ]);
   });
 });

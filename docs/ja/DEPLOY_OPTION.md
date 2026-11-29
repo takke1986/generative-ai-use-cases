@@ -747,7 +747,7 @@ const envs: Record<string, Partial<StackInput>> = {
 
 #### GitHub をユーザー本人として使う
 
-`agentBuilderGitHubCredentialProviderArn` を指定すると、Agent が GitHub を**ユーザー本人として**使えるようになります (読み取りのみ: 自分の情報、リポジトリ、Issue、Pull Request、ファイルの内容)。Agent の作成画面の「外部サービス」で、Agent ごとに GitHub を使うかどうかを選択できます。
+`agentBuilderGitHubCredentialProviderArn` を指定すると、Agent が GitHub を**ユーザー本人として**使えるようになります (読み取りのみ: 自分の情報、リポジトリ、Issue、Pull Request、ファイルの内容)。Agent の作成画面の「外部サービス」で、Agent ごとに使うかどうかを選択できます。
 
 ユーザーの Cognito の ID トークンを受け取る AgentCore Gateway が作成され、GitHub の公式 MCP サーバー (`https://api.githubcopilot.com/mcp`) につながります。GitHub のトークンはユーザーごとに AgentCore Identity が保管し、GenU のデータベースには保存しません。
 
@@ -788,6 +788,44 @@ const envs: Record<string, Partial<StackInput>> = {
 
 > [!NOTE]
 > AgentCore Gateway の利用料がかかります。料金は [Amazon Bedrock AgentCore の料金ページ](https://aws.amazon.com/bedrock/agentcore/pricing/)を参照してください。
+
+#### Microsoft 365 をユーザー本人として使う
+
+`agentBuilderMicrosoft365CredentialProviderArn` を指定すると、Agent が Microsoft 365 のメールと予定を**ユーザー本人として**使えるようになります。GitHub と両方を指定することもできます。Agent の作成画面の「外部サービス」で、Agent ごとに使うかどうかを選択できます。
+
+使える操作は次のとおりです (Microsoft Graph の `/me` の範囲。自分のメールボックスと予定表だけです)。
+
+- 自分のプロフィール、受信トレイの新しいメール 10 件、メールの本文
+- 返信を**下書きとして**保存する (送信はしません。ユーザーが Outlook で確認して送ります)
+- 予定表の予定、出席者と自分の空き時間の候補
+- 予定を作る (Teams 会議をつけることもできます)。出席者には招待がすぐに届くため、Agent は作る前に内容を見せて、チャットで了承をもらうよう指示されています
+
+GitHub と同じく、初めて使うときは接続のリンク (Connect) が出ます。ユーザーが Microsoft で許可すると、トークンはユーザーごとに AgentCore Identity が保管します。
+
+**事前準備 (管理者)**
+
+1. Microsoft Entra 管理センターでアプリを登録します (サポートされているアカウントの種類は、組織のディレクトリのみ)。アプリケーション (クライアント) ID とディレクトリ (テナント) ID を控え、クライアント シークレットを作成します
+2. API のアクセス許可で、Microsoft Graph の**委任されたアクセス許可**に `User.Read`、`Mail.ReadWrite`、`Calendars.ReadWrite`、`offline_access` を追加します。必要に応じて管理者の同意を与えます (`Mail.Send` は不要です)
+3. 控えた ID とシークレットで、AgentCore Identity に Microsoft の OAuth クライアントを作成します (`aws bedrock-agentcore-control create-oauth2-credential-provider --credential-provider-vendor MicrosoftOAuth2`、`microsoftOauth2ProviderConfig` に `clientId`、`clientSecret`、`tenantId`)。GenU と同じリージョンに作成してください
+4. 作成した OAuth クライアントの callback URL を、Entra のアプリの「認証」で Web のリダイレクト URI に追加します
+5. OAuth クライアントの ARN を `agentBuilderMicrosoft365CredentialProviderArn` に指定してデプロイします
+
+```typescript
+// parameter.ts
+const envs: Record<string, Partial<StackInput>> = {
+  dev: {
+    agentBuilderEnabled: true,
+    agentBuilderMicrosoft365CredentialProviderArn:
+      'arn:aws:bedrock-agentcore:<region>:<account>:token-vault/default/oauth2credentialprovider/<name>',
+  },
+};
+```
+
+> [!TIP]
+> GenU のログインも Microsoft にする場合は、[SAML 認証](#saml-認証) で Entra ID と連携してください。ログイン済みのブラウザでは、接続のときにパスワードを聞かれません。
+
+> [!WARNING]
+> メールの本文に書かれた指示に、エージェントが従ってしまうことがあります (プロンプトインジェクション)。社外からのメールを読むエージェントでは、Web 検索、コード実行、外部に送信できる MCP を一緒に使わないことを推奨します。
 
 ### 音声チャットユースケースの有効化
 

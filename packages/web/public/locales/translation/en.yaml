@@ -72,7 +72,7 @@ agent_builder:
   edit_agent: Edit Agent
   editor: Editor
   enable_code_execution: Enabling code execution
-  enable_gateway: Use GitHub (read only)
+  enable_gateway: 'Use {{services}}'
   enable_web_search: Enabling web search
   enter_agent_name: Enter the agent name
   enter_system_prompt: Enter a system prompt that defines the agent behavior
@@ -85,6 +85,9 @@ agent_builder:
   external: External
   external_agent_description: Pre-configured external agents with specialized capabilities
   external_agents: External Agents
+  external_service_github: GitHub (read only)
+  external_service_microsoft365: Microsoft 365 (mail and calendar; replies are saved as drafts)
+  external_service_separator: ', '
   external_services: External Services
   external_services_description: Each user of this agent uses these services with their own account.
   failed_to_clone_agent: Failed to clone agent
@@ -95,8 +98,8 @@ agent_builder:
   failed_to_update_agent: Failed to update agent
   favorites: Favorites
   filter_by_tag: Filter by tag
-  gateway_description: 'The first time, each user connects their GitHub account from a link in the chat.'
-  gateway_with_other_tools: 'The agent may follow instructions written in GitHub content, such as an issue body. Take care when you use it with tools that can send information out, such as web search or code execution.'
+  gateway_description: 'The first time, each user connects their account from a link in the chat.'
+  gateway_with_other_tools: "The agent may follow instructions written in the services' content, such as an email or an issue body. Take care when you use it with tools that can send information out, such as web search or code execution."
   generate_short: Generate
   generate_with_ai: Generate with AI
   generating_prompt: Generating system prompt...

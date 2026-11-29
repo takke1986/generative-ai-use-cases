@@ -303,13 +303,16 @@ export class GenerativeAiUseCasesStack extends Stack {
     const agentIdentityGateway =
       agentCoreRuntimeRole &&
       params.agentBuilderEnabled &&
-      params.agentBuilderGitHubCredentialProviderArn
+      (params.agentBuilderGitHubCredentialProviderArn ||
+        params.agentBuilderMicrosoft365CredentialProviderArn)
         ? new AgentIdentityGateway(this, 'AgentIdentityGateway', {
             envSuffix: params.env,
             userPoolId: auth.userPool.userPoolId,
             userPoolClientId: auth.client.userPoolClientId,
             githubCredentialProviderArn:
               params.agentBuilderGitHubCredentialProviderArn,
+            microsoft365CredentialProviderArn:
+              params.agentBuilderMicrosoft365CredentialProviderArn,
           })
         : undefined;
     // The web client completes a user's consent through the API
@@ -454,8 +457,13 @@ export class GenerativeAiUseCasesStack extends Stack {
         : undefined,
       agentBuilderEnabled: params.agentBuilderEnabled,
       agentBuilderWebSearchEnabled: params.agentBuilderWebSearchEnabled,
-      agentBuilderGatewayEnabled:
-        !!params.agentBuilderGitHubCredentialProviderArn,
+      // The external services the agents can use as the user
+      agentBuilderExternalServices: [
+        ...(params.agentBuilderGitHubCredentialProviderArn ? ['github'] : []),
+        ...(params.agentBuilderMicrosoft365CredentialProviderArn
+          ? ['microsoft365']
+          : []),
+      ],
       agentCoreAgentBuilderRuntime: agentBuilderRuntimeArn
         ? {
             name: agentBuilderRuntimeName || 'AgentBuilderAgentCoreRuntime',
@@ -526,7 +534,7 @@ export class GenerativeAiUseCasesStack extends Stack {
     });
 
     // The consent of a user returns to the web client
-    agentIdentityGateway?.addGitHubTarget(displayWebUrl);
+    agentIdentityGateway?.addTargets(displayWebUrl);
 
     new CfnOutput(this, 'WebUrl', {
       value: displayWebUrl,

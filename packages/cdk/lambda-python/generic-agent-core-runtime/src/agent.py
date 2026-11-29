@@ -12,7 +12,7 @@ from strands.models import BedrockModel
 
 from . import sandbox
 from .config import extract_model_info, get_code_interpreter_prompt, get_max_iterations, get_max_tokens, get_system_prompt, supports_prompt_cache, supports_tools_cache
-from .gateway import close_gateway, open_gateway
+from .gateway import close_gateway, open_gateway, service_system_prompts
 from .tools import ToolManager
 from .types import Message, ModelInfo
 from .utils import (
@@ -97,7 +97,10 @@ class AgentManager:
                 file_config=file_config,
             )
             if gateway_client is not None:
-                tools.extend(await asyncio.to_thread(gateway_client.list_tools_sync))
+                gateway_tools = await asyncio.to_thread(gateway_client.list_tools_sync)
+                tools.extend(gateway_tools)
+                # How to use each connected service, such as keeping mail as drafts
+                combined_system_prompt = "\n".join([combined_system_prompt, *service_system_prompts(gateway_tools)])
             logger.info(f"Loaded {len(tools)} tools (code execution: {code_execution_enabled}, web search: {web_search_enabled})")
 
             # Log agent info

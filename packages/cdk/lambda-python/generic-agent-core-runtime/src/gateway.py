@@ -59,6 +59,20 @@ The conversation does not keep the results of earlier tool calls, so do not comm
 """
 
 
+MICROSOFT365_SYSTEM_PROMPT = """
+Your microsoft365___ tools use the user's own Microsoft 365 mail and calendar.
+- Replies are saved as drafts with createReplyDraft and are never sent. Tell the user the draft is in their Outlook Drafts folder to review and send.
+- createEvent sends invitations to the attendees at once. Before calling it with attendees, show the user the subject, time and attendees, and call it only after the user agrees in this chat.
+- Times are in the user's time zone; use Tokyo Standard Time unless the user or their profile says otherwise, and write dates with the day of the week.
+"""
+
+
+def service_system_prompts(tools) -> list[str]:
+    """Instructions for the services whose tools the gateway gave this agent."""
+    names = [getattr(tool, "tool_name", tool) for tool in tools]
+    return [MICROSOFT365_SYSTEM_PROMPT] if any(str(name).startswith("microsoft365___") for name in names) else []
+
+
 def open_gateway(gateway_url: str, id_token: str) -> MCPClient | None:
     """An MCP client of the gateway, as the user of ``id_token``, or None."""
     try:

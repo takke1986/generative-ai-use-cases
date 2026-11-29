@@ -48,9 +48,17 @@ const AgentForm: React.FC<AgentFormProps> = ({
   const { t } = useTranslation();
   const { modelIds: availableModels, modelDisplayName } = MODELS;
 
-  // External services as the user, through the gateway (#1882)
-  const gatewayEnabledByDeployment =
-    import.meta.env.VITE_APP_AGENT_BUILDER_GATEWAY_ENABLED === 'true';
+  // External services as the user, through the gateway (#1882): the ones the
+  // deployment connected, such as github and microsoft365
+  const externalServices = (
+    import.meta.env.VITE_APP_AGENT_BUILDER_EXTERNAL_SERVICES ?? ''
+  )
+    .split(',')
+    .filter((service) => service === 'github' || service === 'microsoft365');
+  const gatewayEnabledByDeployment = externalServices.length > 0;
+  const externalServiceNames = externalServices
+    .map((service) => t(`agent_builder.external_service_${service}`))
+    .join(t('agent_builder.external_service_separator'));
 
   // Web search is provisioned at deploy time, so hide the option when it is off
   const webSearchEnabledByDeployment =
@@ -498,7 +506,9 @@ const AgentForm: React.FC<AgentFormProps> = ({
               <label
                 htmlFor="gatewayEnabled"
                 className="block cursor-pointer text-sm font-medium text-gray-700">
-                {t('agent_builder.enable_gateway')}
+                {t('agent_builder.enable_gateway', {
+                  services: externalServiceNames,
+                })}
               </label>
               <p className="mt-1 text-xs text-gray-500">
                 {t('agent_builder.gateway_description')}
