@@ -118,7 +118,10 @@ describe('external services as the user through a gateway (#1882)', () => {
     expect(ofType(resources, 'AWS::BedrockAgentCore::Gateway')).toHaveLength(1);
     const targets = ofType(resources, 'AWS::BedrockAgentCore::GatewayTarget');
     // Only the services the deployment configured
-    expect(targets.map((t) => t.Properties!.Name)).toEqual(['microsoft365']);
+    expect(targets.map((t) => t.Properties!.Name)).toEqual([
+      'microsoft365',
+      'microsoft365directory',
+    ]);
 
     const [target] = targets;
     const oauth =
@@ -152,17 +155,28 @@ describe('external services as the user through a gateway (#1882)', () => {
         'createReplyDraft',
         'findMeetingTimes',
         'createEvent',
-        'listColleagues',
       ])
     );
-    // The user's own mailbox and calendar, the colleagues' names and
-    // addresses, and nothing that sends mail
-    expect(
-      Object.keys(spec.paths).every(
-        (p) => p.startsWith('/me') || p === '/users'
-      )
-    ).toBe(true);
-    expect(Object.keys(spec.paths['/users'])).toEqual(['get']);
+    // Only the user's own mailbox and calendar, and nothing that sends mail
+    expect(Object.keys(spec.paths).every((p) => p.startsWith('/me'))).toBe(
+      true
+    );
+
+    // Colleagues with their department, read only, from the beta endpoint
+    const directory = JSON.parse(
+      targets[1].Properties!.TargetConfiguration.Mcp.OpenApiSchema.InlinePayload
+    );
+    expect(directory.servers[0].url).toBe('https://graph.microsoft.com/beta');
+    expect(Object.keys(directory.paths)).toEqual(['/users']);
+    expect(Object.keys(directory.paths['/users'])).toEqual(['get']);
+    const select = directory.paths['/users'].get.parameters.find(
+      (p: { name: string }) => p.name === 'select'
+    );
+    expect(select.schema.enum[0]).toContain('department');
+    // Both use the same OAuth client and scopes
+    expect(targets[1].Properties!.CredentialProviderConfigurations).toEqual(
+      target.Properties!.CredentialProviderConfigurations
+    );
     expect(
       Object.keys(spec.paths).some((p) => /sendMail|\/send$|\/reply$/.test(p))
     ).toBe(false);
@@ -180,6 +194,7 @@ describe('external services as the user through a gateway (#1882)', () => {
     expect(targets.map((t) => t.Properties!.Name).sort()).toEqual([
       'github',
       'microsoft365',
+      'microsoft365directory',
     ]);
   });
 });

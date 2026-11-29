@@ -27,6 +27,13 @@ const MICROSOFT365_OPENAPI = fs.readFileSync(
   path.join(__dirname, 'agent-identity', 'microsoft365-openapi.json'),
   'utf8'
 );
+// People in the organization with their department. Graph's v1.0 endpoint
+// returns the department only with $select, a name that tool definitions do
+// not allow, so this lookup uses the beta endpoint, where select takes no $.
+const MICROSOFT365_DIRECTORY_OPENAPI = fs.readFileSync(
+  path.join(__dirname, 'agent-identity', 'microsoft365-directory-openapi.json'),
+  'utf8'
+);
 // Delegated Microsoft Graph permissions the user consents to. offline_access
 // lets AgentCore Identity refresh the user's token.
 export const MICROSOFT365_SCOPES = [
@@ -157,12 +164,10 @@ export class AgentIdentityGateway extends Construct {
         ? [this.addGitHubTarget(webUrl, this.props.githubCredentialProviderArn)]
         : []),
       ...(this.props.microsoft365CredentialProviderArn
-        ? [
-            this.addMicrosoft365Target(
-              webUrl,
-              this.props.microsoft365CredentialProviderArn
-            ),
-          ]
+        ? this.addMicrosoft365Targets(
+            webUrl,
+            this.props.microsoft365CredentialProviderArn
+          )
         : []),
     ];
   }
@@ -187,23 +192,37 @@ export class AgentIdentityGateway extends Construct {
    * Microsoft 365 (Microsoft Graph), as the user: the operations are given as
    * an OpenAPI schema, and Graph is called with the user's delegated token.
    */
-  private addMicrosoft365Target(
+  private addMicrosoft365Targets(
     webUrl: string,
     providerArn: string
-  ): CfnGatewayTarget {
-    return new CfnGatewayTarget(this, 'Microsoft365Target', {
-      gatewayIdentifier: this.gateway.attrGatewayIdentifier,
-      name: 'microsoft365',
-      description: 'Microsoft 365 mail and calendar, as the user',
-      targetConfiguration: {
-        mcp: { openApiSchema: { inlinePayload: MICROSOFT365_OPENAPI } },
-      },
-      credentialProviderConfigurations: this.oauthAsUser(
-        providerArn,
-        MICROSOFT365_SCOPES,
-        webUrl
-      ),
-    });
+  ): CfnGatewayTarget[] {
+    const credentials = this.oauthAsUser(
+      providerArn,
+      MICROSOFT365_SCOPES,
+      webUrl
+    );
+    return [
+      new CfnGatewayTarget(this, 'Microsoft365Target', {
+        gatewayIdentifier: this.gateway.attrGatewayIdentifier,
+        name: 'microsoft365',
+        description: 'Microsoft 365 mail and calendar, as the user',
+        targetConfiguration: {
+          mcp: { openApiSchema: { inlinePayload: MICROSOFT365_OPENAPI } },
+        },
+        credentialProviderConfigurations: credentials,
+      }),
+      new CfnGatewayTarget(this, 'Microsoft365DirectoryTarget', {
+        gatewayIdentifier: this.gateway.attrGatewayIdentifier,
+        name: 'microsoft365directory',
+        description: 'People in the Microsoft 365 organization, as the user',
+        targetConfiguration: {
+          mcp: {
+            openApiSchema: { inlinePayload: MICROSOFT365_DIRECTORY_OPENAPI },
+          },
+        },
+        credentialProviderConfigurations: credentials,
+      }),
+    ];
   }
 
   /** The GitHub target (its read-only MCP tools) */

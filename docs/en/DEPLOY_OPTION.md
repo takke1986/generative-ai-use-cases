@@ -781,7 +781,7 @@ The Agent can do the following (Microsoft Graph's `/me`, so only the user's own 
 - Read the user's profile, the newest 10 messages in the inbox and a message's body
 - Save a reply **as a draft** (nothing is sent; the user reviews and sends it in Outlook)
 - Read events, and suggest times when the user and the attendees are free
-- Look up people in the organization by name and email address (to invite colleagues; up to 100)
+- Look up people in the organization with their name, email address, job title, department and company (to invite colleagues; up to 100). To return the department, this lookup alone uses Microsoft Graph's beta endpoint (`https://graph.microsoft.com/beta`), which may change without notice
 - Create an event, with a Teams meeting if asked. Attendees get the invitation at once, so the Agent is told to show the event and get the user's agreement in the chat first
 
 As with GitHub, the first use returns a link to connect (Connect). After the user consents in Microsoft, AgentCore Identity keeps the user's token.

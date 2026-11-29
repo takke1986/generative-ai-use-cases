@@ -1,0 +1,57 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Microsoft 365 directory for GenU agents",
+    "version": "1.0.0",
+    "description": "People in the user's organization, with their department. Uses the Microsoft Graph beta endpoint, where query options take no $ prefix."
+  },
+  "servers": [
+    {
+      "url": "https://graph.microsoft.com/beta"
+    }
+  ],
+  "paths": {
+    "/users": {
+      "get": {
+        "operationId": "listColleagues",
+        "summary": "People in the user's organization (up to 100) with their name, email address, job title, department and company. Use it to find a colleague's email address or department, for example before findMeetingTimes or createEvent.",
+        "parameters": [
+          {
+            "name": "select",
+            "in": "query",
+            "required": true,
+            "description": "The fields to return; always this value",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "displayName,mail,userPrincipalName,jobTitle,department,companyName,officeLocation"
+              ],
+              "default": "displayName,mail,userPrincipalName,jobTitle,department,companyName,officeLocation"
+            }
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "required": false,
+            "description": "Narrow down the people, such as startswith(displayName,'花子') or department eq '営業部'. Leave it out to list everyone.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "People",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

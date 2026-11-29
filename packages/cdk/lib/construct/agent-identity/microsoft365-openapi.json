@@ -360,24 +360,6 @@
           }
         }
       }
-    },
-    "/users": {
-      "get": {
-        "operationId": "listColleagues",
-        "summary": "People in the user's organization (up to 100): name, email address, job title and department. Use it to find a colleague's email address, for example before findMeetingTimes or createEvent.",
-        "responses": {
-          "200": {
-            "description": "People",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object"
-                }
-              }
-            }
-          }
-        }
-      }
     }
   }
 }
