@@ -195,4 +195,12 @@ export type AgentCoreRuntimeRequest = {
   codeExecutionEnabled?: boolean; // Code execution setting
   webSearchEnabled?: boolean; // Web search setting
   gatewayEnabled?: boolean; // External services through the gateway (#1882)
+  // A call that the user approved with the button, run as approved
+  approvedToolCall?: ApprovedToolCall;
+};
+
+// A call that waits for the user's approval, such as an event with invitations
+export type ApprovedToolCall = {
+  tool: string;
+  input: Record<string, unknown>;
 };

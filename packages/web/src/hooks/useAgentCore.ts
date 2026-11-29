@@ -1,6 +1,9 @@
 import useChat from './useChat';
 import useAgentCoreApi from './useAgentCoreApi';
-import { AgentCoreRuntimeRequest } from 'generative-ai-use-cases';
+import {
+  AgentCoreRuntimeRequest,
+  ApprovedToolCall,
+} from 'generative-ai-use-cases';
 import {
   AgentCoreConfiguration,
   UnrecordedMessage,
@@ -58,7 +61,8 @@ const useAgentCore = (id: string) => {
     modelId?: string, // Add modelId parameter
     codeExecutionEnabled?: boolean, // Add codeExecutionEnabled parameter
     webSearchEnabled?: boolean, // Add webSearchEnabled parameter
-    gatewayEnabled?: boolean // External services through the gateway (#1882)
+    gatewayEnabled?: boolean, // External services through the gateway (#1882)
+    approvedToolCall?: ApprovedToolCall // A call the user approved with the button
   ) => {
     // Use provided modelId or fall back to current model ID
     const targetModelId = modelId || getModelId();
@@ -115,6 +119,7 @@ const useAgentCore = (id: string) => {
       codeExecutionEnabled,
       webSearchEnabled,
       gatewayEnabled,
+      approvedToolCall,
     };
 
     await postMessage(request);

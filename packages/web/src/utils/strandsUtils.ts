@@ -529,8 +529,10 @@ export class StrandsStreamProcessor {
           return { text: delta.text };
         } else if (delta.toolUse) {
           this.currentContentBlockType = 'toolUse';
-          this.toolUseBuffer += delta.toolUse.input;
-          return { text: '', trace: delta.toolUse.input };
+          // A tool without arguments has no input
+          const input = delta.toolUse.input ?? '';
+          this.toolUseBuffer += input;
+          return { text: '', trace: input };
         } else if (delta.reasoningContent?.text) {
           this.currentContentBlockType = 'reasoning';
           return { text: '', trace: delta.reasoningContent.text };

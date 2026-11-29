@@ -1,4 +1,6 @@
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
+import { ApprovedToolCall } from 'generative-ai-use-cases';
+import { subscribeApprovals } from '../../utils/approval';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
 import { v4 as uuidv4 } from 'uuid';
@@ -147,7 +149,7 @@ Please respond as this agent with the specified behavior and personality.`;
   }, [accept]);
 
   const sendRequest = useCallback(
-    (content: string, files?: File[]) => {
+    (content: string, files?: File[], approvedToolCall?: ApprovedToolCall) => {
       const agentBuilderRuntime = getAgentBuilderRuntime();
       if (!agentBuilderRuntime) {
         throw new Error('No AgentBuilder runtime available');
@@ -165,11 +167,25 @@ Please respond as this agent with the specified behavior and personality.`;
         modelId,
         agent.codeExecutionEnabled ?? false,
         agent.webSearchEnabled ?? false,
-        agent.gatewayEnabled ?? false
+        agent.gatewayEnabled ?? false,
+        approvedToolCall
       );
     },
     [agent, modelId, invokeAgentRuntime, getAgentBuilderRuntime, sessionId]
   );
+
+  // When the user presses an approval button, send the approved call; the
+  // runtime runs it as approved and the agent reports the outcome
+  useEffect(() => {
+    if (!agent?.gatewayEnabled) return;
+    return subscribeApprovals((call) => {
+      try {
+        sendRequest(t('agent_builder.approval_message'), undefined, call);
+      } catch (error) {
+        console.error('Error sending the approved call:', error);
+      }
+    });
+  }, [agent?.gatewayEnabled, sendRequest, t]);
 
   // When the user connects a service from the agent's link in another tab,
   // send the request that needed it again (#1882)

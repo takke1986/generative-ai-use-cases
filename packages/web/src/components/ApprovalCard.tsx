@@ -1,0 +1,87 @@
+import React, { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { PiCalendarCheck } from 'react-icons/pi';
+import Button from './Button';
+import { approveToolCall, parseApprovalBlock } from '../utils/approval';
+
+type EventInput = {
+  subject?: string;
+  start?: { dateTime?: string; timeZone?: string };
+  end?: { dateTime?: string; timeZone?: string };
+  attendees?: { emailAddress?: { address?: string; name?: string } }[];
+  isOnlineMeeting?: boolean;
+};
+
+// "2026-12-03T10:00:00" → "2026-12-03 10:00"
+const time = (value?: string) => (value ?? '').replace('T', ' ').slice(0, 16);
+
+/**
+ * The approval button for a call that the runtime held back, such as an
+ * event that sends invitations. Shown only for the latest request's blocks.
+ */
+const ApprovalCard: React.FC<{ code: string }> = ({ code }) => {
+  const { t } = useTranslation();
+  const block = useMemo(() => parseApprovalBlock(code), [code]);
+  const [done, setDone] = useState<null | 'approved' | 'declined'>(null);
+
+  if (!block) {
+    return (
+      <p className="not-prose text-xs text-gray-400">
+        {t('agent_builder.approval_expired')}
+      </p>
+    );
+  }
+
+  const event = block.input as EventInput;
+  // "2026-12-03 10:00 - 10:30 (Tokyo Standard Time)"
+  const period = `${time(event.start?.dateTime)} - ${time(event.end?.dateTime).slice(11)} (${event.start?.timeZone ?? ''})`;
+  return (
+    <div className="not-prose my-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm">
+      <div className="mb-2 flex items-center gap-1 font-semibold">
+        <PiCalendarCheck />
+        {t('agent_builder.approval_title')}
+      </div>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+        <dt className="text-gray-500">{t('agent_builder.approval_subject')}</dt>
+        <dd>{event.subject}</dd>
+        <dt className="text-gray-500">{t('agent_builder.approval_time')}</dt>
+        <dd>{period}</dd>
+        <dt className="text-gray-500">
+          {t('agent_builder.approval_attendees')}
+        </dt>
+        <dd>
+          {(event.attendees ?? [])
+            .map((a) => a.emailAddress?.address)
+            .filter(Boolean)
+            .join(', ') || '-'}
+        </dd>
+        <dt className="text-gray-500">{t('agent_builder.approval_teams')}</dt>
+        <dd>
+          {event.isOnlineMeeting
+            ? t('agent_builder.approval_yes')
+            : t('agent_builder.approval_no')}
+        </dd>
+      </dl>
+      {done ? (
+        <p className="mt-2 text-xs text-gray-500">
+          {t(`agent_builder.approval_${done}`)}
+        </p>
+      ) : (
+        <div className="mt-3 flex gap-2">
+          <Button
+            onClick={() => {
+              setDone('approved');
+              approveToolCall({ tool: block.tool, input: block.input });
+            }}>
+            {t('agent_builder.approval_approve')}
+          </Button>
+          <Button outlined onClick={() => setDone('declined')}>
+            {t('agent_builder.approval_decline')}
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default ApprovalCard;

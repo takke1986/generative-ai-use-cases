@@ -1,3 +1,5 @@
+import ApprovalCard from './ApprovalCard';
+import { APPROVAL_LANGUAGE } from '../utils/approval';
 import React, {
   useCallback,
   useEffect,
@@ -197,6 +199,11 @@ const PreRenderer = ({
       return <>{children}</>;
     }
 
+    // Skip <pre> tag for approval buttons
+    if (className.includes(`language-${APPROVAL_LANGUAGE}`)) {
+      return <>{children}</>;
+    }
+
     // Skip <pre> tag for chart (ECharts)
     if (className.includes('language-chart')) {
       return <>{children}</>;
@@ -292,6 +299,11 @@ const CodeRenderer = memo(
     // Use not-prose to prevent prose styles from affecting the diagram container
     if (language === 'mermaid') {
       return <MermaidWithToggle code={codeText} />;
+    }
+
+    // An approval button that the runtime wrote for a held-back call
+    if (language === APPROVAL_LANGUAGE) {
+      return <ApprovalCard code={codeText} />;
     }
 
     // Render SVG code with toggle (when language is svg, xml, or html and content is SVG)

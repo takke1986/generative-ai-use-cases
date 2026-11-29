@@ -16,6 +16,9 @@ export type AgentCoreRequest = StrandsRequest & {
   id_token?: string;
   // The browser's time zone (IANA), in which the agents tell dates
   time_zone?: string;
+  // The nonce of this request's approval buttons, and a call the user approved
+  approval_nonce?: string;
+  approved_tool_call?: { tool: string; input: Record<string, unknown> };
 };
 
 export type AgentCoreStreamResponse = StrandsStreamEvent;

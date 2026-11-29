@@ -76,6 +76,9 @@ async def invocations(request: Request):
         gateway_enabled = request_data.get("gateway_enabled", False)
         # The browser's time zone (an IANA name such as Asia/Tokyo)
         time_zone = request_data.get("time_zone")
+        # The screen's nonce for approval buttons, and a call the user approved
+        approval_nonce = request_data.get("approval_nonce")
+        approved_tool_call = request_data.get("approved_tool_call")
 
         # Validate required fields
         if not model_info:
@@ -117,6 +120,8 @@ async def invocations(request: Request):
                     file_config=config,
                     gateway_enabled=gateway_enabled,
                     time_zone=time_zone if isinstance(time_zone, str) else None,
+                    approval_nonce=approval_nonce if isinstance(approval_nonce, str) else None,
+                    approved_tool_call=approved_tool_call,
                     # Only a token verified above reaches the gateway as its user
                     id_token=request_data.get("id_token") if user_sub else None,
                 ):

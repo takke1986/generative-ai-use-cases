@@ -11,6 +11,7 @@ from strands import Agent as StrandsAgent
 from strands.models import BedrockModel
 
 from . import sandbox
+from .approval import ApprovalHook, approved_call, run_approved_call, text_events
 from .config import extract_model_info, get_code_interpreter_prompt, get_max_iterations, get_max_tokens, get_system_prompt, supports_prompt_cache, supports_tools_cache
 from .gateway import close_gateway, open_gateway, service_system_prompts
 from .tools import ToolManager
@@ -67,6 +68,8 @@ class AgentManager:
         gateway_enabled: bool | None = False,
         id_token: str | None = None,
         time_zone: str | None = None,
+        approval_nonce: str | None = None,
+        approved_tool_call: dict | None = None,
     ) -> AsyncGenerator[str]:
         """Process a request and yield streaming responses as raw events"""
         gateway_client = None
@@ -140,7 +143,17 @@ class AgentManager:
             # The code interpreter has a sandbox of its own: put the attachments
             # there, and tell the model where they are and how to hand files back.
             code_interpreter = self.tool_manager.code_interpreter
-            hooks = []
+            # Calls that wait for the user's approval in the screen
+            approval = ApprovalHook(approval_nonce)
+            hooks = [approval]
+            # A call the user approved with the button runs as approved, before the model
+            call = approved_call(approved_tool_call)
+            if call and gateway_client is not None:
+                note = await asyncio.to_thread(run_approved_call, gateway_client, call)
+                if isinstance(processed_prompt, list):
+                    processed_prompt = [{"text": note}, *processed_prompt]
+                else:
+                    processed_prompt = f"{note}\n\n{processed_prompt}"
             if code_interpreter is not None:
                 files = sandbox.attachments(processed_messages, processed_prompt)
                 # Starts a sandbox session only when there is something to put in it
@@ -160,6 +173,11 @@ class AgentManager:
 
             async for event in agent.stream_async(processed_prompt):
                 if "event" in event:
+                    yield json.dumps(event, ensure_ascii=False) + "\n"
+
+            # The approval buttons, written by the runtime rather than the model
+            for block in approval.blocks():
+                for event in text_events(block):
                     yield json.dumps(event, ensure_ascii=False) + "\n"
 
         except Exception as e:

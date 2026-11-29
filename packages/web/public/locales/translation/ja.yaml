@@ -44,6 +44,19 @@ agent_builder:
   agent_not_found: エージェントが見つかりません
   agent_updated_successfully: エージェントが正常に更新されました
   all_categories: すべて
+  approval_approve: 承認して実行
+  approval_approved: 承認しました。実行しています。
+  approval_attendees: 出席者
+  approval_decline: やめる
+  approval_declined: やめました。内容を変える場合は、チャットで伝えてください。
+  approval_expired: （この承認ボタンは期限切れです）
+  approval_message: 承認しました
+  approval_no: なし
+  approval_subject: 件名
+  approval_teams: Teams 会議
+  approval_time: 日時
+  approval_title: 予定を作成して招待を送ります。内容を確認してください
+  approval_yes: あり
   arguments: 引数
   arguments_help: パッケージ名またはコマンド引数（スペース区切り）
   arguments_label: 引数

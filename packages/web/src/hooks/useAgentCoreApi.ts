@@ -1,3 +1,4 @@
+import { newApprovalNonce } from '../utils/approval';
 import { useCallback } from 'react';
 import useChat from './useChat';
 import useChatApi from './useChatApi';
@@ -199,6 +200,11 @@ const useAgentCoreApi = (id: string) => {
           }),
           // The agents tell dates in the user's time zone
           time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+          // Approval buttons of this request, and a call the user approved
+          approval_nonce: newApprovalNonce(),
+          ...(req.approvedToolCall && {
+            approved_tool_call: req.approvedToolCall,
+          }),
         };
 
         console.log(

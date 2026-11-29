@@ -113,7 +113,7 @@ def test_microsoft365_tools_bring_their_instructions():
     # Drafts only, and a confirmation before invitations go out
     assert service_system_prompts(["microsoft365___createReplyDraft"]) == [MICROSOFT365_SYSTEM_PROMPT]
     assert service_system_prompts(["github___get_me"]) == []
-    assert "never sent" in MICROSOFT365_SYSTEM_PROMPT and "agrees" in MICROSOFT365_SYSTEM_PROMPT
+    assert "never sent" in MICROSOFT365_SYSTEM_PROMPT and "approve each call with a button" in MICROSOFT365_SYSTEM_PROMPT
     # No claims about the calendar or mail without checking them
     assert "without checking" in MICROSOFT365_SYSTEM_PROMPT and "listColleagues" in MICROSOFT365_SYSTEM_PROMPT
     # The reply follows the event that was actually created
