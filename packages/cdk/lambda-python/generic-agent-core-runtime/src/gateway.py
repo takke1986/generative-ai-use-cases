@@ -52,7 +52,7 @@ class GatewayClient(MCPClient):
 GATEWAY_SYSTEM_PROMPT = """
 Some of your tools use external services, such as GitHub, as the user.
 If such a tool fails with "MCP Elicitation required" and a url, the user has not connected the service yet.
-Then do not call the tool again: give the user that url as a Markdown link titled "Connect" with the service name.
+Then do not call the tool again: give the user that url as a Markdown link titled "Connect" with the service name. When several tools of the same service ask for it, give only one link: one connection covers them all.
 Tell them that this chat sends the request again by itself once they have connected, so they do not need to send it again.
 When the request comes again, call the tool again and just answer with its result.
 The conversation does not keep the results of earlier tool calls, so do not comment on, correct or apologize for your earlier answers about connecting.

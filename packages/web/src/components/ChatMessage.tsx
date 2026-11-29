@@ -32,6 +32,7 @@ import { FileScope } from '../hooks/useFileApi';
 import useFileScope, { FileScopeContext } from '../hooks/useFileScope';
 import { useTranslation } from 'react-i18next';
 import { formatRelativeTime, parseMessageDate } from '../utils/messageDate';
+import { keepFirstConnectLink } from '../utils/connectLinks';
 
 type Props = BaseProps & {
   idx?: number;
@@ -284,7 +285,7 @@ const ChatMessageContent: React.FC<Props> = (props) => {
                   props.loading ||
                   typingTextOutput !== (chatContent?.content ?? '')
                 }>
-                {typingTextOutput +
+                {keepFirstConnectLink(typingTextOutput) +
                   `${
                     props.loading && (chatContent?.content ?? '') !== ''
                       ? '▍'
