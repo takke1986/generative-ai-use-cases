@@ -59,6 +59,22 @@ The conversation does not keep the results of earlier tool calls, so do not comm
 """
 
 
+def consent_portal_system_prompt(portal_url: str) -> str:
+    """In place of GATEWAY_SYSTEM_PROMPT when users connect on the consent portal.
+
+    The links in the gateway's answers only work from the portal, so the agent
+    sends the user there.
+    """
+    return f"""
+Some of your tools use external services, such as Microsoft 365, as the user.
+If such a tool fails with "MCP Elicitation required", the user has not connected the service yet.
+Then do not call the tool again, and do not show the url in that answer: it only works from the consent portal.
+Give the user the consent portal as a Markdown link titled "Connect" with the service name: {portal_url}
+Tell them to sign in there, choose Connect for the service, and then send their request again.
+The conversation does not keep the results of earlier tool calls, so do not comment on, correct or apologize for your earlier answers about connecting.
+"""
+
+
 MICROSOFT365_SYSTEM_PROMPT = """
 Your microsoft365___ tools use the user's own Microsoft 365 mail and calendar.
 - Never say what is or is not in the user's calendar or mail without checking it with these tools in this turn. If a tool failed, say you could not check it.

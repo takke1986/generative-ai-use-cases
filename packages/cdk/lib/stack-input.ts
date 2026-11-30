@@ -177,6 +177,10 @@ const baseStackInputSchema = z.object({
   // Microsoft 365 (mail and calendar) as the user: the AgentCore Identity
   // OAuth client made with the Entra app registration's client id and secret
   agentBuilderMicrosoft365CredentialProviderArn: z.string().nullish(),
+  // Users connect their services on an AgentCore Identity consent portal,
+  // signing in through the SAML identity provider. Needs samlAuthEnabled and
+  // the Essentials or Plus feature plan of the user pool.
+  agentBuilderConsentPortalEnabled: z.boolean().default(false),
   agentCoreExternalRuntimes: z
     .array(
       z.object({
@@ -314,7 +318,22 @@ export const stackInputSchema = baseStackInputSchema
     message:
       'researchAgentEnabled cannot be used with closedNetworkMode=true (the research agent runtime needs internet access)',
     path: ['researchAgentEnabled'],
-  });
+  })
+  .refine(
+    (data) =>
+      !data.agentBuilderConsentPortalEnabled ||
+      (data.samlAuthEnabled &&
+        !!data.samlCognitoFederatedIdentityProviderName &&
+        !!(
+          data.agentBuilderGitHubCredentialProviderArn ||
+          data.agentBuilderMicrosoft365CredentialProviderArn
+        )),
+    {
+      message:
+        'agentBuilderConsentPortalEnabled needs samlAuthEnabled, samlCognitoFederatedIdentityProviderName and a credential provider of a service',
+      path: ['agentBuilderConsentPortalEnabled'],
+    }
+  );
 
 // schema after conversion
 export const processedStackInputSchema = baseStackInputSchema.extend({

@@ -3,7 +3,10 @@ import {
   BUNDLING_STACKS,
   DISABLE_ASSET_STAGING_CONTEXT,
 } from 'aws-cdk-lib/cx-api';
-import { processedStackInputSchema } from '../lib/stack-input';
+import {
+  processedStackInputSchema,
+  stackInputSchema,
+} from '../lib/stack-input';
 import { createStacks } from '../lib/create-stacks';
 import { stackInput } from './stack-input.fixture';
 
@@ -204,5 +207,67 @@ describe('external services as the user through a gateway (#1882)', () => {
       'microsoft365meetings',
       'microsoft365teams',
     ]);
+  });
+});
+
+describe('consent portal', () => {
+  const withPortal = {
+    agentBuilderEnabled: true,
+    agentBuilderMicrosoft365CredentialProviderArn: MICROSOFT365_PROVIDER,
+    samlAuthEnabled: true,
+    samlCognitoDomainName: 'example.auth.us-east-1.amazoncognito.com',
+    samlCognitoFederatedIdentityProviderName: 'EntraID',
+    agentBuilderConsentPortalEnabled: true,
+  };
+
+  test('lets users connect on the portal, signing in through the SAML provider', () => {
+    const resources = mainStack(withPortal);
+    const [portal] = ofType(resources, 'AWS::BedrockAgentCore::ConsentPortal');
+    expect(portal.Properties!.Sources).toEqual([
+      expect.objectContaining({ Type: 'agentcore-gateway' }),
+    ]);
+    expect(portal.Properties!.IdpConfig.Scopes).toEqual([
+      'openid',
+      'email',
+      'profile',
+    ]);
+    const portalClient = ofType(resources, 'AWS::Cognito::UserPoolClient').find(
+      (c) => c.Properties!.ClientName === 'consent-portal'
+    )!;
+    expect(portalClient.Properties!.GenerateSecret).toBe(true);
+    expect(portalClient.Properties!.SupportedIdentityProviders).toEqual([
+      'EntraID',
+    ]);
+    // Cognito access tokens get aud for the portal
+    const [pool] = ofType(resources, 'AWS::Cognito::UserPool');
+    expect(
+      pool.Properties!.LambdaConfig.PreTokenGenerationConfig.LambdaVersion
+    ).toBe('V2_0');
+    // Consent returns to the portal, not to the web client
+    for (const target of ofType(
+      resources,
+      'AWS::BedrockAgentCore::GatewayTarget'
+    )) {
+      const returnUrl =
+        target.Properties!.CredentialProviderConfigurations[0]
+          .CredentialProvider.OauthCredentialProvider.DefaultReturnUrl;
+      expect(JSON.stringify(returnUrl)).toContain('/connect/callback');
+    }
+  });
+
+  test('is not created by default, and needs SAML', () => {
+    const { agentBuilderConsentPortalEnabled: _, ...withoutPortal } =
+      withPortal;
+    void _;
+    expect(
+      ofType(mainStack(withoutPortal), 'AWS::BedrockAgentCore::ConsentPortal')
+    ).toHaveLength(0);
+    expect(() =>
+      stackInputSchema.parse({
+        ...stackInput,
+        ...withPortal,
+        samlAuthEnabled: false,
+      })
+    ).toThrow(/agentBuilderConsentPortalEnabled/);
   });
 });

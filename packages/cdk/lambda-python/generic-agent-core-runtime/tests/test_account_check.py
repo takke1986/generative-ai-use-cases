@@ -68,3 +68,15 @@ def test_microsoft365_tools_are_found_and_left_out():
     assert uses_microsoft365(tools)
     assert [t.tool_name for t in without_microsoft365(tools)] == ["github___list_issues", "current_datetime"]
     assert not uses_microsoft365(tools[2:])
+
+
+def test_with_a_consent_portal_the_user_connects_again_there():
+    gateway = Gateway({"mail": "demo.other@example.com", "userPrincipalName": "demo.other@example.com"})
+    portal = "https://gw.consent-portal.bedrock-agentcore.ap-northeast-1.amazonaws.com"
+    mismatch = check_microsoft_account(gateway, "demo.me@example.com", portal)
+    # The kept token is still dropped, so the portal asks for consent again
+    assert gateway.calls[-1] == ("microsoft365___getMyProfile", FORCE_AUTHENTICATION)
+    prompt = mismatch.system_prompt()
+    assert portal in prompt and "demo.me@example.com" in prompt
+    # The gateway's own link only works from the portal
+    assert "request_uri=x" not in prompt

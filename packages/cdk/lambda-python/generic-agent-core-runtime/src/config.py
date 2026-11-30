@@ -84,7 +84,12 @@ def get_uv_environment() -> dict[str, str]:
     }
 
 
-def get_system_prompt(user_system_prompt: str = None, web_search_enabled: bool = False, gateway_enabled: bool = False) -> str:
+def get_system_prompt(
+    user_system_prompt: str = None,
+    web_search_enabled: bool = False,
+    gateway_enabled: bool = False,
+    consent_portal_url: str | None = None,
+) -> str:
     """Combine user system prompt with fixed system prompt"""
     prompts = []
     if user_system_prompt:
@@ -93,9 +98,9 @@ def get_system_prompt(user_system_prompt: str = None, web_search_enabled: bool =
     if web_search_enabled:
         prompts.append(WEB_SEARCH_SYSTEM_PROMPT)
     if gateway_enabled:
-        from .gateway import GATEWAY_SYSTEM_PROMPT
+        from .gateway import GATEWAY_SYSTEM_PROMPT, consent_portal_system_prompt
 
-        prompts.append(GATEWAY_SYSTEM_PROMPT)
+        prompts.append(consent_portal_system_prompt(consent_portal_url) if consent_portal_url else GATEWAY_SYSTEM_PROMPT)
     return "\n".join(prompts)
 
 

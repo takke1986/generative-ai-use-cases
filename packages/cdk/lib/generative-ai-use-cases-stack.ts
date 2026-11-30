@@ -315,8 +315,22 @@ export class GenerativeAiUseCasesStack extends Stack {
               params.agentBuilderMicrosoft365CredentialProviderArn,
           })
         : undefined;
-    // The web client completes a user's consent through the API
-    agentIdentityGateway?.grantCompleteConsent(api.apiHandler);
+    // Users connect their services on the consent portal, or the web client
+    // completes a user's consent through the API
+    const consentPortal =
+      agentIdentityGateway &&
+      params.agentBuilderConsentPortalEnabled &&
+      params.samlAuthEnabled &&
+      params.samlCognitoFederatedIdentityProviderName
+        ? agentIdentityGateway.addConsentPortal({
+            userPool: auth.userPool,
+            identityProviderName:
+              params.samlCognitoFederatedIdentityProviderName,
+          })
+        : undefined;
+    if (!consentPortal) {
+      agentIdentityGateway?.grantCompleteConsent(api.apiHandler);
+    }
     if (agentCoreRuntimeRole) {
       new StringParameter(this, 'AgentCoreRuntimeConfig', {
         parameterName: agentCoreRuntimeConfigParameterName(params.env),
@@ -325,6 +339,9 @@ export class GenerativeAiUseCasesStack extends Stack {
           userPoolClientId: auth.client.userPoolClientId,
           fileBucket: api.fileBucket.bucketName,
           fileBucketRegion: this.region,
+          ...(consentPortal && {
+            consentPortalUrl: consentPortal.attrPortalUrl,
+          }),
           ...(agentIdentityGateway && {
             gatewayUrl: agentIdentityGateway.gateway.attrGatewayUrl,
           }),
@@ -539,6 +556,12 @@ export class GenerativeAiUseCasesStack extends Stack {
     new CfnOutput(this, 'WebUrl', {
       value: displayWebUrl,
     });
+
+    if (consentPortal) {
+      new CfnOutput(this, 'ConsentPortalUrl', {
+        value: consentPortal.attrPortalUrl,
+      });
+    }
 
     new CfnOutput(this, 'ApiEndpoint', {
       value: api.api.url,

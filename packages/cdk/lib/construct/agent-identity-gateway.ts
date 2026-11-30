@@ -1,6 +1,28 @@
 import { Construct } from 'constructs';
 import { Stack } from 'aws-cdk-lib';
-import { CfnGateway, CfnGatewayTarget } from 'aws-cdk-lib/aws-bedrockagentcore';
+import {
+  CfnConsentPortal,
+  CfnGateway,
+  CfnGatewayTarget,
+  CfnOAuth2CredentialProvider,
+} from 'aws-cdk-lib/aws-bedrockagentcore';
+import {
+  LambdaVersion,
+  OAuthScope,
+  UserPool,
+  UserPoolClientIdentityProvider,
+  UserPoolOperation,
+} from 'aws-cdk-lib/aws-cognito';
+import {
+  Code,
+  Function as LambdaFunction,
+  Runtime,
+} from 'aws-cdk-lib/aws-lambda';
+import {
+  AwsCustomResource,
+  AwsCustomResourcePolicy,
+  PhysicalResourceId,
+} from 'aws-cdk-lib/custom-resources';
 import {
   Effect,
   IGrantable,
@@ -78,6 +100,30 @@ export const MICROSOFT365_SCOPES = [
 
 /** The path of the web client that completes a user's consent */
 export const OAUTH_CALLBACK_PATH = '/oauth/callback';
+/** Where a service returns the user after consent on the consent portal */
+export const CONSENT_PORTAL_CONNECT_CALLBACK_PATH = '/connect/callback';
+const CONSENT_PORTAL_SCOPES = ['openid', 'email', 'profile'];
+
+// Adds aud to access tokens. The consent portal checks the access token of
+// the user's sign-in, and Cognito access tokens have client_id but no aud.
+// Cognito only allows aud to be the session's own app client. The function
+// cannot name the portal's client, which needs the user pool first, so it adds
+// aud for every client; GenU itself checks id tokens, which already have it.
+const ADD_ACCESS_TOKEN_AUDIENCE = `
+def handler(event, context):
+    client_id = event.get("callerContext", {}).get("clientId")
+    if client_id:
+        event["response"]["claimsAndScopeOverrideDetails"] = {
+            "accessTokenGeneration": {"claimsToAddOrOverride": {"aud": client_id}}
+        }
+    return event
+`;
+
+export interface ConsentPortalProps {
+  readonly userPool: UserPool;
+  // The identity provider (SAML) users sign in with on the Cognito domain
+  readonly identityProviderName: string;
+}
 
 export interface AgentIdentityGatewayProps {
   readonly envSuffix: string;
@@ -102,6 +148,8 @@ export interface AgentIdentityGatewayProps {
  */
 export class AgentIdentityGateway extends Construct {
   public readonly gateway: CfnGateway;
+  // Set by addConsentPortal: where users connect their services
+  public consentPortal?: CfnConsentPortal;
   private readonly props: AgentIdentityGatewayProps;
 
   constructor(scope: Construct, id: string, props: AgentIdentityGatewayProps) {
@@ -185,8 +233,175 @@ export class AgentIdentityGateway extends Construct {
   }
 
   /**
-   * The targets of the services the deployment configured; a user's consent
-   * returns to the web client at webUrl.
+   * A consent portal (AgentCore Identity) where users sign in with the
+   * organization's identity provider and connect their services. It completes
+   * the consent itself, in place of the web client.
+   *
+   * Needs the Essentials or Plus feature plan of the user pool, for the access
+   * token trigger.
+   */
+  addConsentPortal(props: ConsentPortalProps): CfnConsentPortal {
+    const stack = Stack.of(this);
+    const { userPool } = props;
+
+    userPool.addTrigger(
+      UserPoolOperation.PRE_TOKEN_GENERATION_CONFIG,
+      new LambdaFunction(this, 'AccessTokenAudience', {
+        runtime: Runtime.PYTHON_3_13,
+        handler: 'index.handler',
+        code: Code.fromInline(ADD_ACCESS_TOKEN_AUDIENCE),
+        description: 'Adds aud to access tokens for the consent portal',
+      }),
+      LambdaVersion.V2_0
+    );
+
+    // The portal signs users in through the Cognito domain with this client.
+    // Its callback is set below, once the portal has its URL.
+    const client = userPool.addClient('ConsentPortalClient', {
+      userPoolClientName: 'consent-portal',
+      generateSecret: true,
+      authFlows: {},
+      oAuth: {
+        flows: { authorizationCodeGrant: true },
+        scopes: [OAuthScope.OPENID, OAuthScope.EMAIL, OAuthScope.PROFILE],
+        callbackUrls: ['https://localhost/callback'],
+      },
+      supportedIdentityProviders: [
+        UserPoolClientIdentityProvider.custom(props.identityProviderName),
+      ],
+    });
+    const discoveryUrl = `https://cognito-idp.${stack.region}.amazonaws.com/${userPool.userPoolId}/.well-known/openid-configuration`;
+    const identityProvider = new CfnOAuth2CredentialProvider(
+      this,
+      'ConsentPortalIdentityProvider',
+      {
+        name: `genu-consent-idp${this.props.envSuffix}`
+          .toLowerCase()
+          .replace(/[^a-z0-9-]/g, '-'),
+        credentialProviderVendor: 'CustomOauth2',
+        oauth2ProviderConfigInput: {
+          customOauth2ProviderConfig: {
+            oauthDiscovery: { discoveryUrl },
+            clientId: client.userPoolClientId,
+            clientSecret: client.userPoolClientSecret.unsafeUnwrap(),
+          },
+        },
+      }
+    );
+
+    // The gateway also takes the portal's access tokens
+    this.gateway.authorizerConfiguration = {
+      customJwtAuthorizer: {
+        discoveryUrl,
+        allowedAudience: [this.props.userPoolClientId, client.userPoolClientId],
+      },
+    };
+
+    const role = new Role(this, 'ConsentPortalRole', {
+      assumedBy: new ServicePrincipal('bedrock-agentcore.amazonaws.com', {
+        conditions: {
+          StringEquals: { 'aws:SourceAccount': stack.account },
+        },
+      }),
+    });
+    role.addToPolicy(
+      new PolicyStatement({
+        effect: Effect.ALLOW,
+        actions: [
+          'bedrock-agentcore:GetGateway',
+          'bedrock-agentcore:GetGatewayTarget',
+          'bedrock-agentcore:ListGatewayTargets',
+        ],
+        resources: [this.gateway.attrGatewayArn],
+      })
+    );
+    role.addToPolicy(
+      new PolicyStatement({
+        effect: Effect.ALLOW,
+        actions: [
+          'bedrock-agentcore:GetOauth2CredentialProvider',
+          'bedrock-agentcore:ListOauth2CredentialProviders',
+        ],
+        resources: [
+          `arn:${stack.partition}:bedrock-agentcore:${stack.region}:${stack.account}:token-vault/default/oauth2credentialprovider/*`,
+          `arn:${stack.partition}:bedrock-agentcore:${stack.region}:${stack.account}:token-vault/default`,
+        ],
+      })
+    );
+    role.addToPolicy(
+      new PolicyStatement({
+        effect: Effect.ALLOW,
+        actions: [
+          'bedrock-agentcore:CompleteResourceTokenAuth',
+          'bedrock-agentcore:GetResourceOauth2Token',
+          'bedrock-agentcore:GetWorkloadAccessTokenForJWT',
+        ],
+        resources: ['*'],
+      })
+    );
+    role.addToPolicy(this.oauthClientSecretStatement());
+
+    const portal = new CfnConsentPortal(this, 'ConsentPortal', {
+      name: `genu-consent${this.props.envSuffix}`
+        .toLowerCase()
+        .replace(/[^a-z0-9-]/g, '-')
+        .slice(0, 50),
+      description: 'Where GenU users connect their services for agents',
+      executionRoleArn: role.roleArn,
+      idpConfig: {
+        credentialProviderArn: identityProvider.attrCredentialProviderArn,
+        scopes: CONSENT_PORTAL_SCOPES,
+        audience: client.userPoolClientId,
+      },
+      sources: [
+        {
+          identifier: this.gateway.attrGatewayIdentifier,
+          type: 'agentcore-gateway',
+        },
+      ],
+    });
+    portal.node.addDependency(role);
+
+    // Register the portal's callback on the client. UpdateUserPoolClient
+    // replaces the whole client, so every setting is given again.
+    const clientSettings = {
+      UserPoolId: userPool.userPoolId,
+      ClientId: client.userPoolClientId,
+      ClientName: 'consent-portal',
+      AllowedOAuthFlows: ['code'],
+      AllowedOAuthFlowsUserPoolClient: true,
+      AllowedOAuthScopes: CONSENT_PORTAL_SCOPES,
+      SupportedIdentityProviders: [props.identityProviderName],
+      CallbackURLs: [`${portal.attrPortalUrl}/callback`],
+      ExplicitAuthFlows: ['ALLOW_REFRESH_TOKEN_AUTH'],
+    };
+    new AwsCustomResource(this, 'ConsentPortalCallback', {
+      onCreate: {
+        service: 'CognitoIdentityServiceProvider',
+        action: 'updateUserPoolClient',
+        parameters: clientSettings,
+        physicalResourceId: PhysicalResourceId.of(client.userPoolClientId),
+      },
+      onUpdate: {
+        service: 'CognitoIdentityServiceProvider',
+        action: 'updateUserPoolClient',
+        parameters: clientSettings,
+        physicalResourceId: PhysicalResourceId.of(client.userPoolClientId),
+      },
+      policy: AwsCustomResourcePolicy.fromSdkCalls({
+        resources: [userPool.userPoolArn],
+      }),
+      installLatestAwsSdk: false,
+    });
+
+    this.consentPortal = portal;
+    return portal;
+  }
+
+  /**
+   * The targets of the services the deployment configured. A user's consent
+   * returns to the consent portal when there is one, or to the web client at
+   * webUrl.
    */
   addTargets(webUrl: string): CfnGatewayTarget[] {
     return [
@@ -211,7 +426,9 @@ export class AgentIdentityGateway extends Construct {
             providerArn,
             scopes,
             grantType: 'AUTHORIZATION_CODE',
-            defaultReturnUrl: `${webUrl}${OAUTH_CALLBACK_PATH}`,
+            defaultReturnUrl: this.consentPortal
+              ? `${this.consentPortal.attrPortalUrl}${CONSENT_PORTAL_CONNECT_CALLBACK_PATH}`
+              : `${webUrl}${OAUTH_CALLBACK_PATH}`,
           },
         },
       },

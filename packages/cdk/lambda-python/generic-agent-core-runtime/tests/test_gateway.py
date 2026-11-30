@@ -120,3 +120,13 @@ def test_microsoft365_tools_bring_their_instructions():
     assert "create the event first" in MICROSOFT365_SYSTEM_PROMPT
     # Whether the calendar can have Teams meetings at all
     assert "allowedOnlineMeetingProviders" in MICROSOFT365_SYSTEM_PROMPT
+
+
+def test_with_a_consent_portal_the_agent_sends_users_there():
+    from src.config import get_system_prompt
+
+    portal = "https://gw.consent-portal.bedrock-agentcore.ap-northeast-1.amazonaws.com"
+    prompt = get_system_prompt(gateway_enabled=True, consent_portal_url=portal)
+    assert portal in prompt
+    assert GATEWAY_SYSTEM_PROMPT not in prompt
+    assert GATEWAY_SYSTEM_PROMPT in get_system_prompt(gateway_enabled=True)

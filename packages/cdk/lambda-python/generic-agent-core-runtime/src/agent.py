@@ -91,7 +91,14 @@ class AgentManager:
                 logger.warning("The gateway is not available for this request, skipping its tools")
 
             # Combine system prompts
-            combined_system_prompt = get_system_prompt(system_prompt, web_search_enabled=bool(web_search_enabled), gateway_enabled=gateway_client is not None)
+            # Where users connect their services, when the deployment has a consent portal
+            consent_portal_url = (file_config or {}).get("consentPortalUrl")
+            combined_system_prompt = get_system_prompt(
+                system_prompt,
+                web_search_enabled=bool(web_search_enabled),
+                gateway_enabled=gateway_client is not None,
+                consent_portal_url=consent_portal_url,
+            )
 
             # Get tools (MCP handling is done in ToolManager)
             tools = self.tool_manager.get_tools_with_options(
@@ -107,7 +114,7 @@ class AgentManager:
             if gateway_client is not None:
                 gateway_tools = await asyncio.to_thread(gateway_client.list_tools_sync)
                 if uses_microsoft365(gateway_tools):
-                    account_mismatch = await asyncio.to_thread(check_microsoft_account, gateway_client, email_of(id_token))
+                    account_mismatch = await asyncio.to_thread(check_microsoft_account, gateway_client, email_of(id_token), consent_portal_url)
                 if account_mismatch is not None:
                     gateway_tools = without_microsoft365(gateway_tools)
                     combined_system_prompt = "\n".join([combined_system_prompt, account_mismatch.system_prompt()])

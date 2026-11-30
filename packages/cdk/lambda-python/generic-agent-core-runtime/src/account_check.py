@@ -57,8 +57,18 @@ class Mismatch:
     expected: str
     # The gateway's answer asking for a new consent, with its link
     consent: str
+    # Where the user connects again, when the deployment has a consent portal
+    portal_url: str | None = None
 
     def system_prompt(self) -> str:
+        if self.portal_url:
+            return f"""
+The Microsoft account connected for this user is {self.connected}, but the user signed in to GenU as {self.expected}.
+GenU does not act as another person, so the Microsoft 365 tools are off for this request.
+Tell the user this first, in their language. Then ask them to connect their own account ({self.expected}) again on the consent portal, as a Markdown link titled "Connect" with the service name: {self.portal_url}
+Tell them to pick {self.expected} on Microsoft's sign-in page. Do not show any other link.
+If the portal still shows {self.connected}, tell them to ask an administrator to revoke the app's access for {self.connected} in Microsoft Entra, then connect again.
+"""
         return f"""
 The Microsoft account connected for this user is {self.connected}, but the user signed in to GenU as {self.expected}.
 GenU does not act as another person, so the Microsoft 365 tools are off for this request.
@@ -69,7 +79,7 @@ If it has no link, tell them to ask an administrator to revoke the app's access 
 """
 
 
-def check_microsoft_account(gateway_client: Any, expected: str | None) -> Mismatch | None:
+def check_microsoft_account(gateway_client: Any, expected: str | None, portal_url: str | None = None) -> Mismatch | None:
     """A Mismatch when the connected Microsoft account is not ``expected``.
 
     None when it matches, when the user has not connected yet (the agent asks
@@ -96,4 +106,4 @@ def check_microsoft_account(gateway_client: Any, expected: str | None) -> Mismat
     except Exception as e:
         logger.warning(f"Could not ask for a new consent: {e}")
         consent = ""
-    return Mismatch(connected=connected, expected=expected, consent=consent)
+    return Mismatch(connected=connected, expected=expected, consent=consent, portal_url=portal_url)
