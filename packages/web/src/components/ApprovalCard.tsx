@@ -72,10 +72,18 @@ const ApprovalCard: React.FC<{ code: string }> = ({ code }) => {
         <p className="whitespace-pre-wrap rounded bg-white p-2">
           {message.body?.content}
         </p>
-        {!isChannel && (
-          <p className="mt-1 break-all text-xs text-gray-500">
-            {t('agent_builder.approval_chat_id', { id: message.chatId ?? '' })}
+        {block.to ? (
+          <p className="mt-1 text-xs text-gray-700">
+            {t('agent_builder.approval_to', { to: block.to })}
           </p>
+        ) : (
+          !isChannel && (
+            <p className="mt-1 break-all text-xs text-gray-500">
+              {t('agent_builder.approval_chat_id', {
+                id: message.chatId ?? '',
+              })}
+            </p>
+          )
         )}
         {buttons}
       </div>

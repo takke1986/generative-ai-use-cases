@@ -12,7 +12,7 @@ from strands.models import BedrockModel
 
 from . import sandbox
 from .account_check import check_microsoft_account, email_of, uses_microsoft365, without_microsoft365
-from .approval import ApprovalHook, approved_call, run_approved_call, text_events
+from .approval import ApprovalHook, approved_call, run_approved_call, text_events, tool_use_events
 from .config import extract_model_info, get_code_interpreter_prompt, get_max_iterations, get_max_tokens, get_system_prompt, supports_prompt_cache, supports_tools_cache
 from .gateway import close_gateway, open_gateway, service_system_prompts
 from .tools import ToolManager
@@ -168,6 +168,9 @@ class AgentManager:
                 logger.warning("Not running the approved call: the connected Microsoft account is not the user's")
                 call = None
             if call and gateway_client is not None:
+                # In the trace, like the calls the model makes
+                for event in tool_use_events(call):
+                    yield json.dumps(event, ensure_ascii=False) + "\n"
                 note = await asyncio.to_thread(run_approved_call, gateway_client, call)
                 if isinstance(processed_prompt, list):
                     processed_prompt = [{"text": note}, *processed_prompt]
@@ -194,7 +197,10 @@ class AgentManager:
                 if "event" in event:
                     yield json.dumps(event, ensure_ascii=False) + "\n"
 
-            # The approval buttons, written by the runtime rather than the model
+            # The approval buttons, written by the runtime rather than the model,
+            # with who each held message goes to
+            if approval.pending:
+                await asyncio.to_thread(approval.describe_recipients, gateway_client)
             for block in approval.blocks():
                 for event in text_events(block):
                     yield json.dumps(event, ensure_ascii=False) + "\n"

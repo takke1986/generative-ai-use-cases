@@ -77,3 +77,72 @@ def test_a_channel_post_waits_for_approval_too():
     post = {"teamId": "t1", "channelId": "c1", "body": {"content": "Minutes"}}
     assert before(hook, "microsoft365teams___sendChannelMessage", post).cancel_tool
     assert before(hook, "microsoft365files___searchFiles", {"requests": []}).cancel_tool is False
+
+
+class FakeGateway:
+    """Answers the lookups the runtime makes for a held Teams message."""
+
+    def __init__(self, answers):
+        self.answers = answers
+        self.calls = []
+
+    def call_tool_sync(self, tool_use_id, name, arguments):
+        self.calls.append(name)
+        return {"status": "success", "content": [{"text": json.dumps(self.answers[name])}]}
+
+
+CHATS = {
+    "value": [
+        {
+            "id": "19:chat-1",
+            "topic": None,
+            "members": [{"userId": "me", "displayName": "デモ 太郎"}, {"userId": "hanako", "displayName": "同僚 花子"}],
+        }
+    ]
+}
+
+
+def test_the_card_says_who_a_chat_message_goes_to():
+    hook = ApprovalHook("nonce-1")
+    before(hook, "microsoft365teams___sendChatMessage", {"chatId": "19:chat-1", "body": {"content": "OK"}})
+    gateway = FakeGateway({"microsoft365teams___listMyChats": CHATS, "microsoft365___getMyProfile": {"id": "me"}})
+    hook.describe_recipients(gateway)
+    [block] = hook.blocks()
+    payload = json.loads(block.split("\n", 3)[3].rsplit("```", 1)[0])
+    assert payload["to"] == "同僚 花子"
+    # The approved call itself is unchanged: only the ids go back
+    assert payload["input"] == {"chatId": "19:chat-1", "body": {"content": "OK"}}
+
+
+def test_the_card_names_the_team_and_channel():
+    hook = ApprovalHook("nonce-1")
+    before(hook, "microsoft365teams___sendChannelMessage", {"teamId": "t1", "channelId": "c1", "body": {"content": "OK"}})
+    gateway = FakeGateway(
+        {
+            "microsoft365teams___listMyTeams": {"value": [{"id": "t1", "displayName": "TKマーケット"}]},
+            "microsoft365teams___listTeamChannels": {"value": [{"id": "c1", "displayName": "General"}]},
+        }
+    )
+    hook.describe_recipients(gateway)
+    assert hook.pending[0]["to"] == "TKマーケット / General"
+
+
+def test_a_failed_lookup_still_shows_the_card():
+    class Failing:
+        def call_tool_sync(self, **kwargs):
+            raise RuntimeError("gateway down")
+
+    hook = ApprovalHook("nonce-1")
+    before(hook, "microsoft365teams___sendChatMessage", {"chatId": "19:chat-1", "body": {"content": "OK"}})
+    hook.describe_recipients(Failing())
+    assert "to" not in hook.pending[0]
+    assert len(hook.blocks()) == 1
+
+
+def test_the_approved_call_shows_in_the_trace():
+    from src.approval import tool_use_events
+
+    start, delta, stop = tool_use_events({"tool": "microsoft365teams___sendChatMessage", "input": {"chatId": "19:chat-1"}})
+    assert start["event"]["contentBlockStart"]["start"]["toolUse"]["name"] == "microsoft365teams___sendChatMessage"
+    assert json.loads(delta["event"]["contentBlockDelta"]["delta"]["toolUse"]["input"]) == {"chatId": "19:chat-1"}
+    assert stop == {"event": {"contentBlockStop": {}}}

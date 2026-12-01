@@ -59,6 +59,7 @@ agent_builder:
   approval_teams: Teams 会議
   approval_time: 日時
   approval_title: 予定を作成して招待を送ります。内容を確認してください
+  approval_to: 送り先：{{to}}
   approval_yes: あり
   arguments: 引数
   arguments_help: パッケージ名またはコマンド引数（スペース区切り）

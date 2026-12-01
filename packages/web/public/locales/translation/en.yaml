@@ -59,6 +59,7 @@ agent_builder:
   approval_teams: Teams meeting
   approval_time: Time
   approval_title: This creates an event and sends invitations. Check the details
+  approval_to: 'To: {{to}}'
   approval_yes: Yes
   arguments: Arguments
   arguments_help: Package name or command arguments (space-separated)

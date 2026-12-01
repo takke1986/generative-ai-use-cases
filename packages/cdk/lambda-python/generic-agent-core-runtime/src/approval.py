@@ -52,10 +52,65 @@ class ApprovalHook(HookProvider):
         """The approval blocks for the calls asked for in this request."""
         return [approval_block(self.nonce, proposal) for proposal in self.pending] if self.nonce else []
 
+    def describe_recipients(self, gateway_client) -> None:
+        """Say who each held Teams message goes to, from Microsoft 365 itself.
+
+        The approved call carries only ids. The runtime looks the names up, so the
+        card does not rely on the model's word for who will get the message.
+        """
+        if gateway_client is None:
+            return
+        for proposal in self.pending:
+            try:
+                proposal["to"] = recipient_of(gateway_client, proposal)
+            except Exception as e:
+                logger.warning(f"Could not look up who {proposal['tool']} goes to: {e}")
+
+
+def _json_result(gateway_client, tool: str, arguments: dict[str, Any]) -> Any:
+    result = gateway_client.call_tool_sync(tool_use_id=str(uuid.uuid4()), name=tool, arguments=arguments)
+    for content in result.get("content", []):
+        if isinstance(content, dict) and content.get("text"):
+            return json.loads(content["text"])
+    return None
+
+
+def recipient_of(gateway_client, proposal: dict[str, Any]) -> str | None:
+    """The chat's topic or members, or the team and channel names, of a held message."""
+    tool, arguments = proposal["tool"], proposal["input"]
+    if tool == "microsoft365teams___sendChatMessage":
+        chats = _json_result(gateway_client, "microsoft365teams___listMyChats", {"expand": "members"}) or {}
+        me = _json_result(gateway_client, "microsoft365___getMyProfile", {}) or {}
+        for chat in chats.get("value", []):
+            if chat.get("id") != arguments.get("chatId"):
+                continue
+            names = [m.get("displayName") for m in chat.get("members", []) if m.get("userId") != me.get("id") and m.get("displayName")]
+            return chat.get("topic") or ", ".join(names) or None
+        return None
+    if tool == "microsoft365teams___sendChannelMessage":
+        teams = _json_result(gateway_client, "microsoft365teams___listMyTeams", {}) or {}
+        team = next((t for t in teams.get("value", []) if t.get("id") == arguments.get("teamId")), None)
+        if team is None:
+            return None
+        channels = _json_result(gateway_client, "microsoft365teams___listTeamChannels", {"teamId": team["id"]}) or {}
+        channel = next((c for c in channels.get("value", []) if c.get("id") == arguments.get("channelId")), None)
+        return f"{team.get('displayName')} / {channel.get('displayName')}" if channel else team.get("displayName")
+    return None
+
 
 def approval_block(nonce: str, proposal: dict[str, Any]) -> str:
     payload = json.dumps({"nonce": nonce, **proposal}, ensure_ascii=False)
     return f"\n\n```{APPROVAL_BLOCK}\n{payload}\n```\n"
+
+
+def tool_use_events(call: dict[str, Any]) -> list[dict[str, Any]]:
+    """Stream events that show the approved call in the answer's trace, like the model's own calls."""
+    tool_use_id = f"approved-{uuid.uuid4()}"
+    return [
+        {"event": {"contentBlockStart": {"start": {"toolUse": {"name": call["tool"], "toolUseId": tool_use_id}}}}},
+        {"event": {"contentBlockDelta": {"delta": {"toolUse": {"input": json.dumps(call["input"], ensure_ascii=False)}}}}},
+        {"event": {"contentBlockStop": {}}},
+    ]
 
 
 def text_events(text: str) -> list[dict[str, Any]]:
@@ -87,4 +142,4 @@ def run_approved_call(gateway_client, call: dict[str, Any]) -> str:
     except Exception as e:
         logger.warning(f"The approved call failed: {e}")
         status, outcome = "error", str(e)
-    return f"The user pressed the approval button, and GenU ran {call['tool']} with the approved details (status: {status}). Its result:\n{outcome}\nReport the outcome to the user. Do not call {call['tool']} again for this."
+    return f"The user pressed the approval button, and GenU ran {call['tool']} with the approved details (status: {status}). Its result:\n{outcome}\nReport the outcome to the user from this result, with times in the user's time zone. Do not call {call['tool']} again for this."
