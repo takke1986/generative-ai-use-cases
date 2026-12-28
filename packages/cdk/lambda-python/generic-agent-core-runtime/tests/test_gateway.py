@@ -1,11 +1,12 @@
 """Agents reach the gateway only as the verified user (#1882)."""
 
 import asyncio
+import json
 
 from strands.tools.mcp import MCPClient
 
 from src import agent as agent_module
-from src.gateway import FORCE_AUTHENTICATION, GATEWAY_SYSTEM_PROMPT, MICROSOFT365_SYSTEM_PROMPT, GatewayClient, service_system_prompts
+from src.gateway import FORCE_AUTHENTICATION, GATEWAY_SYSTEM_PROMPT, MICROSOFT365_SYSTEM_PROMPT, GatewayClient, keep_needed_fields, service_system_prompts
 
 URL = "https://gw.example/mcp"
 
@@ -130,3 +131,44 @@ def test_with_a_consent_portal_the_agent_sends_users_there():
     assert portal in prompt
     assert GATEWAY_SYSTEM_PROMPT not in prompt
     assert GATEWAY_SYSTEM_PROMPT in get_system_prompt(gateway_enabled=True)
+
+
+def graph_result(item, status="success"):
+    return {"status": status, "toolUseId": "t1", "content": [{"text": json.dumps({"@odata.nextLink": "next", "value": [item]})}]}
+
+
+def test_an_event_keeps_what_the_agent_needs_without_the_html_of_the_invitation():
+    event = {"id": "e1", "subject": "打ち合わせ", "onlineMeeting": {"joinUrl": "https://teams.example/j"}, "body": {"content": "<html>"}, "changeKey": "x"}
+    text = keep_needed_fields("microsoft365___listMyEvents", graph_result(event))["content"][0]["text"]
+    assert json.loads(text) == {
+        "@odata.nextLink": "next",
+        "value": [{"id": "e1", "subject": "打ち合わせ", "onlineMeeting": {"joinUrl": "https://teams.example/j"}}],
+    }
+    assert "打ち合わせ" in text
+
+
+def test_meetings_and_transcripts_keep_their_ids():
+    meeting = keep_needed_fields("microsoft365meetings___findOnlineMeeting", graph_result({"id": "m1", "joinInformation": {"content": "<html>"}}))
+    transcript = keep_needed_fields("microsoft365meetings___listMeetingTranscripts", graph_result({"id": "t1", "endDateTime": "2026-12-28T02:18:00Z", "transcriptContentUrl": "https://x"}))
+    assert json.loads(meeting["content"][0]["text"])["value"] == [{"id": "m1"}]
+    assert json.loads(transcript["content"][0]["text"])["value"] == [{"id": "t1", "endDateTime": "2026-12-28T02:18:00Z"}]
+
+
+def test_errors_other_tools_and_other_shapes_stay_as_they_are():
+    error = graph_result({"id": "e1", "body": "x"}, status="error")
+    assert keep_needed_fields("microsoft365___listMyEvents", error) == error
+    other = graph_result({"id": "e1", "body": "x"})
+    assert keep_needed_fields("microsoft365___getMessage", other) == other
+    for text in ("not json", "[]", '{"value": null}', '{"value": ["x"]}'):
+        result = {"status": "success", "toolUseId": "t1", "content": [{"text": text}]}
+        assert keep_needed_fields("microsoft365___listMyEvents", result) == result
+
+
+def test_the_client_returns_the_shortened_result(monkeypatch):
+    async def fake_call(self, tool_use_id, name, arguments=None, read_timeout_seconds=None, meta=None, **kwargs):
+        return graph_result({"id": "e1", "body": "x"})
+
+    monkeypatch.setattr(MCPClient, "call_tool_async", fake_call)
+    client = GatewayClient.__new__(GatewayClient)
+    result = asyncio.run(client.call_tool_async("t1", "microsoft365___listMyEvents", {}))
+    assert json.loads(result["content"][0]["text"])["value"] == [{"id": "e1"}]

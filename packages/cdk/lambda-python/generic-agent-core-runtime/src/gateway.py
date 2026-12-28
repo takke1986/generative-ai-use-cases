@@ -7,6 +7,7 @@ result asking for consent, with a link (URL elicitation); the web client then
 completes the consent.
 """
 
+import json
 import logging
 from datetime import timedelta
 from typing import Any
@@ -30,6 +31,52 @@ def is_stale_token_error(result: MCPToolResult) -> bool:
     return result.get("status") == "error" and any(STALE_TOKEN_ERROR in (c.get("text") or "") for c in result.get("content", []))
 
 
+# Microsoft Graph returns many fields the agent has no use for, such as the HTML
+# of a Teams invitation, and every later model call in the turn sends them again.
+# These tools' results keep only the fields listed here.
+KEPT_FIELDS = {
+    "microsoft365___listMyEvents": {
+        "id",
+        "subject",
+        "bodyPreview",
+        "start",
+        "end",
+        "isAllDay",
+        "isCancelled",
+        "showAs",
+        "location",
+        "organizer",
+        "attendees",
+        "responseStatus",
+        "isOnlineMeeting",
+        "onlineMeeting",
+        "webLink",
+    },
+    "microsoft365meetings___findOnlineMeeting": {"id", "subject", "startDateTime", "endDateTime", "allowTranscription"},
+    "microsoft365meetings___listMeetingTranscripts": {"id", "createdDateTime", "endDateTime"},
+}
+
+
+def keep_needed_fields(name: str, result: MCPToolResult) -> MCPToolResult:
+    """The result of the tool ``name`` without the fields the agent does not need.
+
+    Errors, other tools and anything that is not a Graph list stay as they are.
+    """
+    fields = KEPT_FIELDS.get(name)
+    if fields is None or result.get("status") != "success":
+        return result
+    content = []
+    for block in result.get("content", []):
+        try:
+            data = json.loads(block["text"])
+            items = [{k: v for k, v in item.items() if k in fields} for item in data["value"]]
+        except (KeyError, TypeError, ValueError, AttributeError):
+            content.append(block)
+            continue
+        content.append({**block, "text": json.dumps({**data, "value": items}, ensure_ascii=False, separators=(",", ":"))})
+    return {**result, "content": content}
+
+
 class GatewayClient(MCPClient):
     """Calls a tool once more with forced authentication when the service refuses the kept token."""
 
@@ -46,7 +93,7 @@ class GatewayClient(MCPClient):
         if meta is None and is_stale_token_error(result):
             logger.info(f"The service refused the kept token for {name}, asking for a new consent")
             return await super().call_tool_async(tool_use_id, name, arguments, read_timeout_seconds, meta=FORCE_AUTHENTICATION, **kwargs)
-        return result
+        return keep_needed_fields(name, result)
 
 
 GATEWAY_SYSTEM_PROMPT = """
@@ -90,7 +137,9 @@ Your microsoft365___ tools use the user's own Microsoft 365 mail and calendar.
 - When an earlier answer in this conversation reports what an approved action did, it was written from that action's actual result. Do not doubt, correct or retract it later.
 - Address the user plainly, or by name from getMyProfile. Never call them a customer (お客様).
 - For minutes of a Teams meeting: get the event with listMyEvents, pass its onlineMeeting.joinUrl to findOnlineMeeting, then listMeetingTranscripts and getTranscriptContent. Write the minutes only from the transcript (decisions, action items with owners and dates). If there is no transcript, say transcription was not started in that meeting; do not guess what was said.
-- Times are in the user's time zone; use Tokyo Standard Time unless the user or their profile says otherwise, and write dates with the day of the week.
+- A meeting can end before its scheduled end, and a transcript is there only once transcription has ended (its endDateTime). So never say from the schedule alone that a meeting is still going on or that a part of it is missing from the transcript.
+- Transcription can mishear names. In minutes, when a person's name is not among the event's attendees or organizer, write it as in the transcript and mark it as to be confirmed (要確認).
+- Times are in the user's time zone; use Tokyo Standard Time unless the user or their profile says otherwise, and write dates with the day of the week from the list of get_current_datetime. Leave the day of the week out for a date that is not in that list; never work it out yourself.
 - Microsoft 365 returns most times in UTC (ending in Z, such as createdDateTime and lastModifiedDateTime). Convert them to the user's time zone before writing them, and do not write the UTC time.
 """
 

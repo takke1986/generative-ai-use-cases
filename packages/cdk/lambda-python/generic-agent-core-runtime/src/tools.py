@@ -32,9 +32,9 @@ except ImportError as e:
 logger = logging.getLogger(__name__)
 
 WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
-# Days listed by get_current_datetime, so that the model reads dates such as
+# Weeks listed by get_current_datetime, so that the model reads dates such as
 # "next Tuesday" off the list instead of working out weekdays itself
-CALENDAR_DAYS = 14
+CALENDAR_WEEKS = 8
 
 
 def resolve_time_zone(name: str | None) -> ZoneInfo:
@@ -55,7 +55,7 @@ def current_datetime_tool(time_zone: ZoneInfo, now=None):
 
     @tool
     def get_current_datetime() -> str:
-        """The current date, time and weekday in the user's time zone, with the weekdays of the next two weeks.
+        """The current date, time and weekday in the user's time zone, with the weekdays of the coming eight weeks.
 
         Call this before working with today, tomorrow, this week, next week or any other relative date,
         and take weekdays from its list instead of working them out.
@@ -69,10 +69,11 @@ def current_datetime_tool(time_zone: ZoneInfo, now=None):
         for label, start in (("This week", monday), ("Next week", monday + timedelta(days=7))):
             end = start + timedelta(days=6)
             lines.append(f"{label}: {start.strftime('%Y-%m-%d')} (Monday) to {end.strftime('%Y-%m-%d')} (Sunday)")
-        lines.append("Coming days:")
-        for offset in range(1, CALENDAR_DAYS + 1):
-            day = current + timedelta(days=offset)
-            lines.append(f"- {day.strftime('%Y-%m-%d')} {WEEKDAYS[day.weekday()]}")
+        # One line per week keeps the list short, as every model call sends it again
+        lines.append("Calendar (each line is Monday to Sunday, with the year of its Monday):")
+        for week in range(CALENDAR_WEEKS):
+            days = [monday + timedelta(days=week * 7 + i) for i in range(7)]
+            lines.append(f"{days[0].year}: " + ", ".join(f"{day.month}/{day.day} {WEEKDAYS[day.weekday()][:3]}" for day in days))
         return "\n".join(lines)
 
     return get_current_datetime
