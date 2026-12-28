@@ -1,0 +1,204 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Microsoft Planner for GenU agents",
+    "version": "1.0.0",
+    "description": "The plans of the user's teams and their tasks."
+  },
+  "servers": [
+    {
+      "url": "https://graph.microsoft.com/v1.0"
+    }
+  ],
+  "paths": {
+    "/groups/{teamId}/planner/plans": {
+      "get": {
+        "operationId": "listTeamPlans",
+        "summary": "The Planner plans of one of the user's teams, with their id and title.",
+        "parameters": [
+          {
+            "name": "teamId",
+            "in": "path",
+            "required": true,
+            "description": "The id of the team, from listMyTeams",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Plans",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/planner/plans/{planId}/tasks": {
+      "get": {
+        "operationId": "listPlanTasks",
+        "summary": "The tasks of a plan with their title, due date, percentComplete (100 is done) and assignments (keyed by user id).",
+        "parameters": [
+          {
+            "name": "planId",
+            "in": "path",
+            "required": true,
+            "description": "The id of the plan, from listTeamPlans",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Tasks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/planner/tasks": {
+      "get": {
+        "operationId": "listMyTasks",
+        "summary": "The Planner tasks assigned to the user, in all plans.",
+        "responses": {
+          "200": {
+            "description": "Tasks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/planner/tasks": {
+      "post": {
+        "operationId": "createTask",
+        "summary": "Add a task to a plan. Its assignees are notified. The user approves it with a button first.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["planId", "title"],
+                "properties": {
+                  "planId": {
+                    "type": "string",
+                    "description": "The id of the plan, from listTeamPlans"
+                  },
+                  "title": {
+                    "type": "string",
+                    "description": "What to do, in a few words"
+                  },
+                  "dueDateTime": {
+                    "type": "string",
+                    "description": "The due date, always as YYYY-MM-DDT10:00:00Z"
+                  },
+                  "assignments": {
+                    "type": "object",
+                    "description": "Who does it: one key per person, the user id from listColleagues, each with an empty object, such as {\"<user id>\": {}}. Leave it out when nobody is decided."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The task",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/planner/tasks/{taskId}": {
+      "patch": {
+        "operationId": "completeTask",
+        "summary": "Mark a task as done.",
+        "parameters": [
+          {
+            "name": "taskId",
+            "in": "path",
+            "required": true,
+            "description": "The id of the task",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "description": "The task's @odata.etag, exactly as listed",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Prefer",
+            "in": "header",
+            "required": true,
+            "description": "Always return=representation",
+            "schema": {
+              "type": "string",
+              "enum": ["return=representation"],
+              "default": "return=representation"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["percentComplete"],
+                "properties": {
+                  "percentComplete": {
+                    "type": "integer",
+                    "description": "Always 100"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The task",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

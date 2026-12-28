@@ -3,7 +3,7 @@
 import json
 from types import SimpleNamespace
 
-from src.approval import APPROVAL_BLOCK, ApprovalHook, approved_call, run_approved_call, text_events
+from src.approval import APPROVAL_BLOCK, CREATE_TASK, ApprovalHook, approved_call, run_approved_call, text_events
 
 EVENT = {"subject": "Meeting", "attendees": [{"emailAddress": {"address": "hanako@example.com"}}]}
 
@@ -146,3 +146,60 @@ def test_the_approved_call_shows_in_the_trace():
     assert start["event"]["contentBlockStart"]["start"]["toolUse"]["name"] == "microsoft365teams___sendChatMessage"
     assert json.loads(delta["event"]["contentBlockDelta"]["delta"]["toolUse"]["input"]) == {"chatId": "19:chat-1"}
     assert stop == {"event": {"contentBlockStop": {}}}
+
+
+ASSIGNMENT = {"@odata.type": "#microsoft.graph.plannerAssignment", "orderHint": " !"}
+
+
+def held_tasks():
+    hook = ApprovalHook("nonce-1")
+    assert before(hook, CREATE_TASK, {"planId": "p1", "title": "Prices", "dueDateTime": "2027-01-15T10:00:00Z", "assignments": {"u1": {}}}).cancel_tool
+    assert before(hook, CREATE_TASK, {"planId": "p1", "title": "Contact point"}).cancel_tool
+    return hook
+
+
+def test_the_tasks_of_one_answer_share_one_button():
+    [proposal] = held_tasks().pending
+    assert proposal["input"]["tasks"] == [
+        {"planId": "p1", "title": "Prices", "dueDateTime": "2027-01-15T10:00:00Z", "assignments": {"u1": ASSIGNMENT}},
+        {"planId": "p1", "title": "Contact point"},
+    ]
+    assert len(held_tasks().blocks()) == 1
+
+
+def test_the_card_names_the_plan_and_the_assignees():
+    answers = {
+        "microsoft365teams___listMyTeams": [{"id": "t1", "displayName": "TK"}],
+        "microsoft365planner___listTeamPlans": [{"id": "p1", "title": "New service"}],
+        "microsoft365directory___listColleagues": [{"id": "u1", "displayName": "Hanako"}, {"id": "u2", "displayName": "Jiro"}],
+    }
+
+    class FakeGateway:
+        def call_tool_sync(self, tool_use_id, name, arguments):
+            return {"status": "success", "content": [{"text": json.dumps({"value": answers[name]})}]}
+
+    hook = held_tasks()
+    hook.describe_recipients(FakeGateway())
+    assert hook.pending[0]["to"] == "TK / New service"
+    assert hook.pending[0]["names"] == {"u1": "Hanako"}
+
+
+def test_approved_tasks_are_added_one_by_one_and_a_failure_is_reported():
+    added = []
+
+    class FakeGateway:
+        def call_tool_sync(self, tool_use_id, name, arguments):
+            added.append((name, arguments))
+            if arguments["title"] == "Contact point":
+                return {"status": "error", "content": [{"text": "Forbidden"}]}
+            return {"status": "success", "content": [{"text": "{}"}]}
+
+    call = approved_call({"tool": CREATE_TASK, "input": held_tasks().pending[0]["input"]})
+    note = run_approved_call(FakeGateway(), call)
+    assert [arguments["title"] for _, arguments in added] == ["Prices", "Contact point"]
+    assert "Prices: added" in note and "Contact point: NOT added (Forbidden)" in note and "status: error" in note
+
+
+def test_approved_tasks_must_be_a_list_of_tasks():
+    for tasks in (None, [], "x", ["x"]):
+        assert approved_call({"tool": CREATE_TASK, "input": {"tasks": tasks}}) is None

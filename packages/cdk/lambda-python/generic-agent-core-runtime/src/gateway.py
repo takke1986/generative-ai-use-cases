@@ -54,6 +54,9 @@ KEPT_FIELDS = {
     },
     "microsoft365meetings___findOnlineMeeting": {"id", "subject", "startDateTime", "endDateTime", "allowTranscription"},
     "microsoft365meetings___listMeetingTranscripts": {"id", "createdDateTime", "endDateTime"},
+    "microsoft365planner___listTeamPlans": {"id", "title"},
+    "microsoft365planner___listPlanTasks": {"id", "title", "planId", "dueDateTime", "percentComplete", "assignments", "@odata.etag"},
+    "microsoft365planner___listMyTasks": {"id", "title", "planId", "dueDateTime", "percentComplete", "assignments", "@odata.etag"},
 }
 
 
@@ -139,6 +142,8 @@ Your microsoft365___ tools use the user's own Microsoft 365 mail and calendar.
 - For minutes of a Teams meeting: get the event with listMyEvents, pass its onlineMeeting.joinUrl to findOnlineMeeting, then listMeetingTranscripts and getTranscriptContent. Write the minutes only from the transcript (decisions, action items with owners and dates). If there is no transcript, say transcription was not started in that meeting; do not guess what was said.
 - A meeting can end before its scheduled end, and a transcript is there only once transcription has ended (its endDateTime). So never say from the schedule alone that a meeting is still going on or that a part of it is missing from the transcript.
 - Transcription can mishear names. In minutes, when a person's name is not among the event's attendees or organizer, write it as in the transcript and mark it as to be confirmed (要確認).
+- To add Planner tasks, find the team with listMyTeams, its plan with listTeamPlans and the assignees' ids with listColleagues, then call createTask once per task. All tasks of one turn wait for one approval button, so do not ask for a separate "yes" in the chat. If the team has no plan, ask the user to make one in Planner. When a name is to be confirmed, ask the user who it is before adding that task.
+- For tasks that are late or due soon, use listPlanTasks or listMyTasks: percentComplete 100 is done, and the due date is the date part of dueDateTime. Compare it with today's date from get_current_datetime. Call completeTask only for tasks the user says are done.
 - Times are in the user's time zone; use Tokyo Standard Time unless the user or their profile says otherwise, and write dates with the day of the week from the list of get_current_datetime. Leave the day of the week out for a date that is not in that list; never work it out yourself.
 - Microsoft 365 returns most times in UTC (ending in Z, such as createdDateTime and lastModifiedDateTime). Convert them to the user's time zone before writing them, and do not write the UTC time.
 """

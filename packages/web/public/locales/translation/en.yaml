@@ -56,6 +56,9 @@ agent_builder:
   approval_message: Approved
   approval_no: No
   approval_subject: Subject
+  approval_task_detail: 'Assigned to: {{assignees}}, due: {{due}}'
+  approval_task_plan: 'Plan: {{plan}}'
+  approval_task_title: This adds the following tasks to Planner. Check them
   approval_teams: Teams meeting
   approval_time: Time
   approval_title: This creates an event and sends invitations. Check the details

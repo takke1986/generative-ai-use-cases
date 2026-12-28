@@ -14,7 +14,7 @@
     "/users": {
       "get": {
         "operationId": "listColleagues",
-        "summary": "People in the user's organization (up to 100) with their name, email address, job title, department and company. Use it to find a colleague's email address or department, for example before findMeetingTimes or createEvent.",
+        "summary": "People in the user's organization (up to 100) with their id, name, email address, job title, department and company. Use it to find a colleague's email address or department, for example before findMeetingTimes or createEvent.",
         "parameters": [
           {
             "name": "select",
@@ -24,9 +24,9 @@
             "schema": {
               "type": "string",
               "enum": [
-                "displayName,mail,userPrincipalName,jobTitle,department,companyName,officeLocation"
+                "id,displayName,mail,userPrincipalName,jobTitle,department,companyName,officeLocation"
               ],
-              "default": "displayName,mail,userPrincipalName,jobTitle,department,companyName,officeLocation"
+              "default": "id,displayName,mail,userPrincipalName,jobTitle,department,companyName,officeLocation"
             }
           },
           {

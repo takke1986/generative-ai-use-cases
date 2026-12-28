@@ -20,9 +20,14 @@ export const newApprovalNonce = (): string => {
   return currentNonce;
 };
 
-// `to`: who a held Teams message goes to, looked up by the runtime. It is
-// shown only; the approved call that is sent back has the ids.
-export type ApprovalBlock = ApprovedToolCall & { nonce: string; to?: string };
+// `to`: where a held Teams message or task goes, and `names`: the assignees of
+// the tasks by user id, both looked up by the runtime. They are shown only; the
+// approved call that is sent back has the ids.
+export type ApprovalBlock = ApprovedToolCall & {
+  nonce: string;
+  to?: string;
+  names?: Record<string, string>;
+};
 
 /** The block's call, or null when it is not one of the latest request's */
 export const parseApprovalBlock = (code: string): ApprovalBlock | null => {

@@ -20,12 +20,28 @@ from strands.hooks import BeforeToolCallEvent, HookProvider, HookRegistry
 logger = logging.getLogger(__name__)
 
 # Tools whose call waits for the user's approval
-APPROVAL_TOOLS = {"microsoft365___createEvent", "microsoft365teams___sendChatMessage", "microsoft365teams___sendChannelMessage"}
+CREATE_TASK = "microsoft365planner___createTask"
+APPROVAL_TOOLS = {"microsoft365___createEvent", "microsoft365teams___sendChatMessage", "microsoft365teams___sendChannelMessage", CREATE_TASK}
+# The only value of select that listColleagues takes
+DIRECTORY_FIELDS = "id,displayName,mail,userPrincipalName,jobTitle,department,companyName,officeLocation"
 # The language of the code block that the screen shows as approval buttons
 APPROVAL_BLOCK = "genuapproval"
 
 CANCELLED = "Not done yet. GenU shows the user a button to approve this with the details you gave. Tell the user to check the details and press the button; do not call this tool again in this turn."
+TASK_CANCELLED = "Not added yet. GenU shows the user one button to approve all the tasks you ask for in this turn. Call this tool for the tasks that remain, once each, then tell the user to check them and press the button."
 NOT_AVAILABLE = "This needs the user's approval, which this screen cannot ask for. Tell the user to do it themselves."
+
+
+def planner_task(arguments: dict[str, Any]) -> dict[str, Any]:
+    """The task with its assignments in the form Planner takes.
+
+    The model only names the assignees (the keys).
+    """
+    task = {key: arguments[key] for key in ("planId", "title", "dueDateTime") if arguments.get(key)}
+    assignees = arguments.get("assignments")
+    if isinstance(assignees, dict) and assignees:
+        task["assignments"] = {user: {"@odata.type": "#microsoft.graph.plannerAssignment", "orderHint": " !"} for user in assignees}
+    return task
 
 
 class ApprovalHook(HookProvider):
@@ -45,7 +61,17 @@ class ApprovalHook(HookProvider):
         if not self.nonce:
             event.cancel_tool = NOT_AVAILABLE
             return
-        self.pending.append({"tool": name, "input": event.tool_use.get("input") or {}})
+        arguments = event.tool_use.get("input") or {}
+        if name == CREATE_TASK:
+            # The button works once per answer, so the tasks share one
+            event.cancel_tool = TASK_CANCELLED
+            held = next((p for p in self.pending if p["tool"] == CREATE_TASK), None)
+            if held is None:
+                held = {"tool": CREATE_TASK, "input": {"tasks": []}}
+                self.pending.append(held)
+            held["input"]["tasks"].append(planner_task(arguments))
+            return
+        self.pending.append({"tool": name, "input": arguments})
         event.cancel_tool = CANCELLED
 
     def blocks(self) -> list[str]:
@@ -53,7 +79,7 @@ class ApprovalHook(HookProvider):
         return [approval_block(self.nonce, proposal) for proposal in self.pending] if self.nonce else []
 
     def describe_recipients(self, gateway_client) -> None:
-        """Say who each held Teams message goes to, from Microsoft 365 itself.
+        """Say who each held message or task goes to, from Microsoft 365 itself.
 
         The approved call carries only ids. The runtime looks the names up, so the
         card does not rely on the model's word for who will get the message.
@@ -63,6 +89,8 @@ class ApprovalHook(HookProvider):
         for proposal in self.pending:
             try:
                 proposal["to"] = recipient_of(gateway_client, proposal)
+                if proposal["tool"] == CREATE_TASK:
+                    proposal["names"] = assignee_names(gateway_client, proposal["input"]["tasks"])
             except Exception as e:
                 logger.warning(f"Could not look up who {proposal['tool']} goes to: {e}")
 
@@ -75,9 +103,32 @@ def _json_result(gateway_client, tool: str, arguments: dict[str, Any]) -> Any:
     return None
 
 
+def plan_titles(gateway_client, plan_ids: set[str]) -> str | None:
+    """The titles of the plans, with their teams, that held tasks go to."""
+    teams = _json_result(gateway_client, "microsoft365teams___listMyTeams", {}) or {}
+    titles = {}
+    for team in teams.get("value", []):
+        plans = _json_result(gateway_client, "microsoft365planner___listTeamPlans", {"teamId": team["id"]}) or {}
+        titles.update({p["id"]: f"{team.get('displayName')} / {p.get('title')}" for p in plans.get("value", []) if p.get("id") in plan_ids})
+        if len(titles) == len(plan_ids):
+            break
+    return ", ".join(titles.values()) or None
+
+
+def assignee_names(gateway_client, tasks: list[dict[str, Any]]) -> dict[str, str]:
+    """The names of the people the held tasks are assigned to, by user id."""
+    ids = {user for task in tasks for user in task.get("assignments", {})}
+    if not ids:
+        return {}
+    people = _json_result(gateway_client, "microsoft365directory___listColleagues", {"select": DIRECTORY_FIELDS}) or {}
+    return {p["id"]: p["displayName"] for p in people.get("value", []) if p.get("id") in ids and p.get("displayName")}
+
+
 def recipient_of(gateway_client, proposal: dict[str, Any]) -> str | None:
-    """The chat's topic or members, or the team and channel names, of a held message."""
+    """The chat, channel or plan that a held message or task goes to."""
     tool, arguments = proposal["tool"], proposal["input"]
+    if tool == CREATE_TASK:
+        return plan_titles(gateway_client, {task["planId"] for task in arguments["tasks"] if task.get("planId")})
     if tool == "microsoft365teams___sendChatMessage":
         chats = _json_result(gateway_client, "microsoft365teams___listMyChats", {"expand": "members"}) or {}
         me = _json_result(gateway_client, "microsoft365___getMyProfile", {}) or {}
@@ -129,11 +180,18 @@ def approved_call(value: Any) -> dict[str, Any] | None:
     tool, arguments = value.get("tool"), value.get("input")
     if tool not in APPROVAL_TOOLS or not isinstance(arguments, dict):
         return None
+    if tool == CREATE_TASK:
+        tasks = arguments.get("tasks")
+        if not isinstance(tasks, list) or not tasks or not all(isinstance(task, dict) for task in tasks):
+            return None
     return {"tool": tool, "input": arguments}
 
 
 def run_approved_call(gateway_client, call: dict[str, Any]) -> str:
     """Run the approved call through the gateway and describe the result for the model."""
+    if call["tool"] == CREATE_TASK:
+        status, outcome = _create_tasks(gateway_client, call["input"]["tasks"])
+        return _report(call["tool"], status, outcome)
     try:
         result = gateway_client.call_tool_sync(tool_use_id=str(uuid.uuid4()), name=call["tool"], arguments=call["input"])
         texts = [c.get("text", "") for c in result.get("content", []) if isinstance(c, dict)]
@@ -142,4 +200,23 @@ def run_approved_call(gateway_client, call: dict[str, Any]) -> str:
     except Exception as e:
         logger.warning(f"The approved call failed: {e}")
         status, outcome = "error", str(e)
-    return f"The user pressed the approval button, and GenU ran {call['tool']} with the approved details (status: {status}). Its result:\n{outcome}\nReport the outcome to the user from this result, with times in the user's time zone. Do not call {call['tool']} again for this."
+    return _report(call["tool"], status, outcome)
+
+
+def _create_tasks(gateway_client, tasks: list[dict[str, Any]]) -> tuple[str, str]:
+    """Add the approved tasks one by one, so that one failure does not hide the others."""
+    outcomes = []
+    for task in tasks:
+        try:
+            result = gateway_client.call_tool_sync(tool_use_id=str(uuid.uuid4()), name=CREATE_TASK, arguments=task)
+            ok = result.get("status", "success") == "success"
+            detail = "" if ok else " ".join(c.get("text", "") for c in result.get("content", []) if isinstance(c, dict))[:500]
+        except Exception as e:
+            logger.warning(f"An approved task could not be added: {e}")
+            ok, detail = False, str(e)[:500]
+        outcomes.append((ok, f"- {task.get('title')}: {'added' if ok else f'NOT added ({detail})'}"))
+    return "success" if all(ok for ok, _ in outcomes) else "error", "\n".join(text for _, text in outcomes)
+
+
+def _report(tool: str, status: str, outcome: str) -> str:
+    return f"The user pressed the approval button, and GenU ran {tool} with the approved details (status: {status}). Its result:\n{outcome}\nReport the outcome to the user from this result, with times in the user's time zone. Do not call {tool} again for this."

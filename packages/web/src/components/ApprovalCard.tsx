@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PiCalendarCheck, PiChatText } from 'react-icons/pi';
+import { PiCalendarCheck, PiChatText, PiListChecks } from 'react-icons/pi';
 import Button from './Button';
 import { approveToolCall, parseApprovalBlock } from '../utils/approval';
 
@@ -10,6 +10,12 @@ type EventInput = {
   end?: { dateTime?: string; timeZone?: string };
   attendees?: { emailAddress?: { address?: string; name?: string } }[];
   isOnlineMeeting?: boolean;
+};
+
+type TaskInput = {
+  title?: string;
+  dueDateTime?: string;
+  assignments?: Record<string, unknown>;
 };
 
 // "2026-12-03T10:00:00" → "2026-12-03 10:00"
@@ -84,6 +90,40 @@ const ApprovalCard: React.FC<{ code: string }> = ({ code }) => {
               })}
             </p>
           )
+        )}
+        {buttons}
+      </div>
+    );
+  }
+
+  if (block.tool.endsWith('createTask')) {
+    const tasks = (block.input as { tasks?: TaskInput[] }).tasks ?? [];
+    return (
+      <div className="not-prose my-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm">
+        <div className="mb-2 flex items-center gap-1 font-semibold">
+          <PiListChecks />
+          {t('agent_builder.approval_task_title')}
+        </div>
+        <ul className="space-y-1">
+          {tasks.map((task, i) => (
+            <li key={i} className="rounded bg-white p-2">
+              <div>{task.title}</div>
+              <div className="text-xs text-gray-700">
+                {t('agent_builder.approval_task_detail', {
+                  assignees:
+                    Object.keys(task.assignments ?? {})
+                      .map((id) => block.names?.[id] ?? id)
+                      .join(', ') || '-',
+                  due: task.dueDateTime?.slice(0, 10) ?? '-',
+                })}
+              </div>
+            </li>
+          ))}
+        </ul>
+        {block.to && (
+          <p className="mt-1 text-xs text-gray-700">
+            {t('agent_builder.approval_task_plan', { plan: block.to })}
+          </p>
         )}
         {buttons}
       </div>

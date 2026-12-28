@@ -56,6 +56,9 @@ agent_builder:
   approval_message: 承認しました
   approval_no: なし
   approval_subject: 件名
+  approval_task_detail: 担当：{{assignees}}、期限：{{due}}
+  approval_task_plan: 追加先のプラン：{{plan}}
+  approval_task_title: Planner に次のタスクを追加します。内容を確認してください
   approval_teams: Teams 会議
   approval_time: 日時
   approval_title: 予定を作成して招待を送ります。内容を確認してください

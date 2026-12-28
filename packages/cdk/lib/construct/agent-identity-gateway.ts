@@ -72,6 +72,12 @@ const MICROSOFT365_MEETINGS_OPENAPI = fs.readFileSync(
   path.join(__dirname, 'agent-identity', 'microsoft365-meetings-openapi.json'),
   'utf8'
 );
+// Planner: the plans of the user's teams, and their tasks. Tasks are added only
+// after the user approves them in GenU.
+const MICROSOFT365_PLANNER_OPENAPI = fs.readFileSync(
+  path.join(__dirname, 'agent-identity', 'microsoft365-planner-openapi.json'),
+  'utf8'
+);
 // Delegated Microsoft Graph permissions the user consents to. offline_access
 // lets AgentCore Identity refresh the user's token.
 export const MICROSOFT365_SCOPES = [
@@ -96,6 +102,8 @@ export const MICROSOFT365_SCOPES = [
   // Meeting transcripts: find the meeting of an event, then its transcript
   'OnlineMeetings.Read',
   'OnlineMeetingTranscript.Read.All',
+  // Planner tasks: list, add what the user approved, and mark as done
+  'Tasks.ReadWrite',
 ];
 
 /** The path of the web client that completes a user's consent */
@@ -498,6 +506,17 @@ export class AgentIdentityGateway extends Construct {
         targetConfiguration: {
           mcp: {
             openApiSchema: { inlinePayload: MICROSOFT365_MEETINGS_OPENAPI },
+          },
+        },
+        credentialProviderConfigurations: credentials,
+      }),
+      new CfnGatewayTarget(this, 'Microsoft365PlannerTarget', {
+        gatewayIdentifier: this.gateway.attrGatewayIdentifier,
+        name: 'microsoft365planner',
+        description: 'Microsoft Planner tasks, as the user',
+        targetConfiguration: {
+          mcp: {
+            openApiSchema: { inlinePayload: MICROSOFT365_PLANNER_OPENAPI },
           },
         },
         credentialProviderConfigurations: credentials,
