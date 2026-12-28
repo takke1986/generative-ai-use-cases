@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import {
   approveToolCall,
+  eventPeriod,
   newApprovalNonce,
   parseApprovalBlock,
   subscribeApprovals,
@@ -39,5 +40,31 @@ describe('approval buttons', () => {
     expect(onApprove).toHaveBeenCalledWith(call);
     expect(parseApprovalBlock(block(nonce))).toBeNull();
     unsubscribe();
+  });
+});
+
+describe('eventPeriod', () => {
+  it('shows the times the agent gave as they are, with their time zone', () => {
+    const at = (dateTime: string) => ({
+      dateTime,
+      timeZone: 'Tokyo Standard Time',
+    });
+    expect(
+      eventPeriod({
+        start: at('2026-12-29T10:00:00'),
+        end: at('2026-12-29T10:30:00'),
+      })
+    ).toBe('2026-12-29 10:00 - 10:30 (Tokyo Standard Time)');
+  });
+
+  it("shows the UTC times of an existing event in the browser's time zone", () => {
+    const at = (dateTime: string) => ({ dateTime, timeZone: 'UTC' });
+    const hour = String(new Date('2026-12-28T02:00:00Z').getHours());
+    expect(
+      eventPeriod({
+        start: at('2026-12-28T02:00:00.0000000'),
+        end: at('2026-12-28T02:30:00.0000000'),
+      })
+    ).toContain(` ${hour.padStart(2, '0')}:`);
   });
 });

@@ -2,15 +2,12 @@ import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PiCalendarCheck, PiChatText, PiListChecks } from 'react-icons/pi';
 import Button from './Button';
-import { approveToolCall, parseApprovalBlock } from '../utils/approval';
-
-type EventInput = {
-  subject?: string;
-  start?: { dateTime?: string; timeZone?: string };
-  end?: { dateTime?: string; timeZone?: string };
-  attendees?: { emailAddress?: { address?: string; name?: string } }[];
-  isOnlineMeeting?: boolean;
-};
+import {
+  approveToolCall,
+  EventDetails,
+  eventPeriod,
+  parseApprovalBlock,
+} from '../utils/approval';
 
 type TaskInput = {
   title?: string;
@@ -18,8 +15,34 @@ type TaskInput = {
   assignments?: Record<string, unknown>;
 };
 
-// "2026-12-03T10:00:00" → "2026-12-03 10:00"
-const time = (value?: string) => (value ?? '').replace('T', ' ').slice(0, 16);
+const attendeesOf = (event: EventDetails) =>
+  (event.attendees ?? [])
+    .map((a) => a.emailAddress?.address)
+    .filter(Boolean)
+    .join(', ') || '-';
+
+/** The details of an event that are given, one per line */
+const EventRows: React.FC<{ event: EventDetails }> = ({ event }) => {
+  const { t } = useTranslation();
+  const rows: [string, string | undefined][] = [
+    ['approval_subject', event.subject],
+    ['approval_time', event.start || event.end ? eventPeriod(event) : ''],
+    ['approval_location', event.location?.displayName],
+    ['approval_attendees', event.attendees && attendeesOf(event)],
+  ];
+  return (
+    <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+      {rows
+        .filter(([, value]) => value)
+        .map(([label, value]) => (
+          <React.Fragment key={label}>
+            <dt className="text-gray-500">{t(`agent_builder.${label}`)}</dt>
+            <dd>{value}</dd>
+          </React.Fragment>
+        ))}
+    </dl>
+  );
+};
 
 /**
  * The approval button for a call that the runtime held back, such as an
@@ -130,9 +153,53 @@ const ApprovalCard: React.FC<{ code: string }> = ({ code }) => {
     );
   }
 
-  const event = block.input as EventInput;
-  // "2026-12-03 10:00 - 10:30 (Tokyo Standard Time)"
-  const period = `${time(event.start?.dateTime)} - ${time(event.end?.dateTime).slice(11)} (${event.start?.timeZone ?? ''})`;
+  // A change to an event: what it is now, and what changes
+  const isUpdate = block.tool.endsWith('updateEvent');
+  if (isUpdate || /(cancel|delete)Event$/.test(block.tool)) {
+    const comment = (block.input as { comment?: string }).comment;
+    return (
+      <div className="not-prose my-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm">
+        <div className="mb-2 flex items-center gap-1 font-semibold">
+          <PiCalendarCheck />
+          {t(
+            isUpdate
+              ? 'agent_builder.approval_update_title'
+              : 'agent_builder.approval_cancel_title'
+          )}
+        </div>
+        <div className="rounded bg-white p-2">
+          {block.event ? (
+            <>
+              <p className="mb-1 text-xs font-semibold text-gray-600">
+                {t('agent_builder.approval_current')}
+              </p>
+              <EventRows event={block.event} />
+            </>
+          ) : (
+            <p className="text-red-700">
+              {t('agent_builder.approval_unknown_event')}
+            </p>
+          )}
+        </div>
+        {isUpdate && (
+          <div className="mt-2 rounded bg-white p-2">
+            <p className="mb-1 text-xs font-semibold text-gray-600">
+              {t('agent_builder.approval_changes')}
+            </p>
+            <EventRows event={block.input as EventDetails} />
+          </div>
+        )}
+        {comment && (
+          <p className="mt-2 whitespace-pre-wrap">
+            {t('agent_builder.approval_comment', { comment })}
+          </p>
+        )}
+        {buttons}
+      </div>
+    );
+  }
+
+  const event = block.input as EventDetails;
   return (
     <div className="not-prose my-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm">
       <div className="mb-2 flex items-center gap-1 font-semibold">
@@ -143,16 +210,11 @@ const ApprovalCard: React.FC<{ code: string }> = ({ code }) => {
         <dt className="text-gray-500">{t('agent_builder.approval_subject')}</dt>
         <dd>{event.subject}</dd>
         <dt className="text-gray-500">{t('agent_builder.approval_time')}</dt>
-        <dd>{period}</dd>
+        <dd>{eventPeriod(event)}</dd>
         <dt className="text-gray-500">
           {t('agent_builder.approval_attendees')}
         </dt>
-        <dd>
-          {(event.attendees ?? [])
-            .map((a) => a.emailAddress?.address)
-            .filter(Boolean)
-            .join(', ') || '-'}
-        </dd>
+        <dd>{attendeesOf(event)}</dd>
         <dt className="text-gray-500">{t('agent_builder.approval_teams')}</dt>
         <dd>
           {event.isOnlineMeeting

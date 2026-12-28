@@ -21,7 +21,9 @@ logger = logging.getLogger(__name__)
 
 # Tools whose call waits for the user's approval
 CREATE_TASK = "microsoft365planner___createTask"
-APPROVAL_TOOLS = {"microsoft365___createEvent", "microsoft365teams___sendChatMessage", "microsoft365teams___sendChannelMessage", CREATE_TASK}
+# Changes to an event that is already in the calendar
+EVENT_CHANGES = {"microsoft365___updateEvent", "microsoft365___cancelEvent", "microsoft365___deleteEvent"}
+APPROVAL_TOOLS = {"microsoft365___createEvent", *EVENT_CHANGES, "microsoft365teams___sendChatMessage", "microsoft365teams___sendChannelMessage", CREATE_TASK}
 # The only value of select that listColleagues takes
 DIRECTORY_FIELDS = "id,displayName,mail,userPrincipalName,jobTitle,department,companyName,officeLocation"
 # The language of the code block that the screen shows as approval buttons
@@ -88,6 +90,9 @@ class ApprovalHook(HookProvider):
             return
         for proposal in self.pending:
             try:
+                if proposal["tool"] in EVENT_CHANGES:
+                    proposal["event"] = current_event(gateway_client, proposal["input"].get("eventId"))
+                    continue
                 proposal["to"] = recipient_of(gateway_client, proposal)
                 if proposal["tool"] == CREATE_TASK:
                     proposal["names"] = assignee_names(gateway_client, proposal["input"]["tasks"])
@@ -101,6 +106,14 @@ def _json_result(gateway_client, tool: str, arguments: dict[str, Any]) -> Any:
         if isinstance(content, dict) and content.get("text"):
             return json.loads(content["text"])
     return None
+
+
+def current_event(gateway_client, event_id: Any) -> dict[str, Any] | None:
+    """What the event to change or cancel is now, for the card."""
+    event = _json_result(gateway_client, "microsoft365___getEvent", {"eventId": event_id}) or {}
+    if not event.get("start"):
+        return None
+    return {key: event.get(key) for key in ("subject", "start", "end", "location", "attendees")}
 
 
 def plan_titles(gateway_client, plan_ids: set[str]) -> str | None:

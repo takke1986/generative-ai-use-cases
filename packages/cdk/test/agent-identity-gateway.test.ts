@@ -127,6 +127,7 @@ describe('external services as the user through a gateway (#1882)', () => {
       'microsoft365teams',
       'microsoft365files',
       'microsoft365meetings',
+      'microsoft365mail',
       'microsoft365planner',
     ]);
 
@@ -205,6 +206,7 @@ describe('external services as the user through a gateway (#1882)', () => {
       'microsoft365',
       'microsoft365directory',
       'microsoft365files',
+      'microsoft365mail',
       'microsoft365meetings',
       'microsoft365planner',
       'microsoft365teams',

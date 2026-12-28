@@ -1,0 +1,67 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Microsoft 365 mail search for GenU agents",
+    "version": "1.0.0",
+    "description": "Search all of the user's mail. Uses the Microsoft Graph beta endpoint, where query options take no $ prefix."
+  },
+  "servers": [
+    {
+      "url": "https://graph.microsoft.com/beta"
+    }
+  ],
+  "paths": {
+    "/me/messages": {
+      "get": {
+        "operationId": "searchMessages",
+        "summary": "Search all of the user's mail, in every folder, newest first. Returns the subject, people, date and the start of each message; read the whole message with getMessage.",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": true,
+            "description": "The search in KQL, always inside double quotes, such as \"from:hanako\", \"subject:見積\", \"新サービス\" or \"from:hanako AND received>=2026-11-01 AND received<=2026-11-30\". from takes a name or an email address.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "select",
+            "in": "query",
+            "required": true,
+            "description": "The fields to return; always this value",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "id,subject,from,toRecipients,receivedDateTime,isDraft,bodyPreview,hasAttachments,webLink"
+              ],
+              "default": "id,subject,from,toRecipients,receivedDateTime,isDraft,bodyPreview,hasAttachments,webLink"
+            }
+          },
+          {
+            "name": "top",
+            "in": "query",
+            "required": false,
+            "description": "How many messages, up to 25",
+            "schema": {
+              "type": "integer",
+              "default": 10
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Messages",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

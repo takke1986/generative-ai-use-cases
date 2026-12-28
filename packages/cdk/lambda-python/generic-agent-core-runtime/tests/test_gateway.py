@@ -6,7 +6,7 @@ import json
 from strands.tools.mcp import MCPClient
 
 from src import agent as agent_module
-from src.gateway import FORCE_AUTHENTICATION, GATEWAY_SYSTEM_PROMPT, MICROSOFT365_SYSTEM_PROMPT, GatewayClient, keep_needed_fields, service_system_prompts
+from src.gateway import FORCE_AUTHENTICATION, GATEWAY_SYSTEM_PROMPT, MICROSOFT365_SYSTEM_PROMPT, GatewayClient, keep_needed_fields, list_all_tools, service_system_prompts
 
 URL = "https://gw.example/mcp"
 
@@ -172,3 +172,18 @@ def test_the_client_returns_the_shortened_result(monkeypatch):
     client = GatewayClient.__new__(GatewayClient)
     result = asyncio.run(client.call_tool_async("t1", "microsoft365___listMyEvents", {}))
     assert json.loads(result["content"][0]["text"])["value"] == [{"id": "e1"}]
+
+
+def test_all_pages_of_the_tool_list_are_read():
+    # With more than 30 tools, the last ones (sending Teams messages) went missing
+    class Page(list):
+        pagination_token = None
+
+    first, second = Page(["a", "b"]), Page(["c"])
+    first.pagination_token = "next"
+
+    class PagedClient:
+        def list_tools_sync(self, pagination_token=None):
+            return {None: first, "next": second}[pagination_token]
+
+    assert list_all_tools(PagedClient()) == ["a", "b", "c"]

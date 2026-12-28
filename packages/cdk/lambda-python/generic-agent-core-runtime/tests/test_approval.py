@@ -203,3 +203,21 @@ def test_approved_tasks_are_added_one_by_one_and_a_failure_is_reported():
 def test_approved_tasks_must_be_a_list_of_tasks():
     for tasks in (None, [], "x", ["x"]):
         assert approved_call({"tool": CREATE_TASK, "input": {"tasks": tasks}}) is None
+
+
+def test_event_changes_wait_for_approval_and_show_the_event_as_it_is():
+    current = {"id": "e1", "subject": "Meeting", "start": {"dateTime": "2026-12-28T02:00:00.0000000", "timeZone": "UTC"}, "body": {"content": "<html>"}}
+
+    class FakeGateway:
+        def call_tool_sync(self, tool_use_id, name, arguments):
+            assert (name, arguments) == ("microsoft365___getEvent", {"eventId": "e1"})
+            return {"status": "success", "content": [{"text": json.dumps(current)}]}
+
+    for tool in ("updateEvent", "cancelEvent", "deleteEvent"):
+        hook = ApprovalHook("nonce-1")
+        assert before(hook, f"microsoft365___{tool}", {"eventId": "e1"}).cancel_tool
+        hook.describe_recipients(FakeGateway())
+        assert hook.pending[0]["event"]["subject"] == "Meeting"
+        assert "body" not in hook.pending[0]["event"]
+        # What runs is only what was asked for
+        assert approved_call(hook.pending[0]) == {"tool": f"microsoft365___{tool}", "input": {"eventId": "e1"}}

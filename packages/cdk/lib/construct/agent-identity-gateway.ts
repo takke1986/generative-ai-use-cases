@@ -49,6 +49,11 @@ const MICROSOFT365_OPENAPI = fs.readFileSync(
   path.join(__dirname, 'agent-identity', 'microsoft365-openapi.json'),
   'utf8'
 );
+// Search of all the user's mail. Graph beta, for the same reason as below.
+const MICROSOFT365_MAIL_OPENAPI = fs.readFileSync(
+  path.join(__dirname, 'agent-identity', 'microsoft365-mail-openapi.json'),
+  'utf8'
+);
 // People in the organization with their department. Graph's v1.0 endpoint
 // returns the department only with $select, a name that tool definitions do
 // not allow, so this lookup uses the beta endpoint, where select takes no $.
@@ -506,6 +511,17 @@ export class AgentIdentityGateway extends Construct {
         targetConfiguration: {
           mcp: {
             openApiSchema: { inlinePayload: MICROSOFT365_MEETINGS_OPENAPI },
+          },
+        },
+        credentialProviderConfigurations: credentials,
+      }),
+      new CfnGatewayTarget(this, 'Microsoft365MailTarget', {
+        gatewayIdentifier: this.gateway.attrGatewayIdentifier,
+        name: 'microsoft365mail',
+        description: 'Search of Microsoft 365 mail, as the user',
+        targetConfiguration: {
+          mcp: {
+            openApiSchema: { inlinePayload: MICROSOFT365_MAIL_OPENAPI },
           },
         },
         credentialProviderConfigurations: credentials,

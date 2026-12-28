@@ -14,7 +14,8 @@ from . import sandbox
 from .account_check import check_microsoft_account, email_of, uses_microsoft365, without_microsoft365
 from .approval import ApprovalHook, approved_call, run_approved_call, text_events, tool_use_events
 from .config import extract_model_info, get_code_interpreter_prompt, get_max_iterations, get_max_tokens, get_system_prompt, supports_prompt_cache, supports_tools_cache
-from .gateway import close_gateway, open_gateway, service_system_prompts
+from .gateway import close_gateway, list_all_tools, open_gateway, service_system_prompts
+from .office_files import with_file_reader
 from .tools import ToolManager
 from .types import Message, ModelInfo
 from .utils import (
@@ -112,12 +113,13 @@ class AgentManager:
             # Set when the connected Microsoft account is another person's
             account_mismatch = None
             if gateway_client is not None:
-                gateway_tools = await asyncio.to_thread(gateway_client.list_tools_sync)
+                gateway_tools = await asyncio.to_thread(list_all_tools, gateway_client)
                 if uses_microsoft365(gateway_tools):
                     account_mismatch = await asyncio.to_thread(check_microsoft_account, gateway_client, email_of(id_token), consent_portal_url)
                 if account_mismatch is not None:
                     gateway_tools = without_microsoft365(gateway_tools)
                     combined_system_prompt = "\n".join([combined_system_prompt, account_mismatch.system_prompt()])
+                gateway_tools = with_file_reader(gateway_client, gateway_tools)
                 tools.extend(gateway_tools)
                 # How to use each connected service, such as keeping mail as drafts
                 combined_system_prompt = "\n".join([combined_system_prompt, *service_system_prompts(gateway_tools)])

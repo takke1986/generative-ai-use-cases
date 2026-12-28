@@ -14,7 +14,7 @@
     "/search/query": {
       "post": {
         "operationId": "searchFiles",
-        "summary": "Search the SharePoint and OneDrive files the user can open. Returns the file name, a snippet of the text that matched, where it is and a link. It cannot return the whole content of a file.",
+        "summary": "Search the SharePoint and OneDrive files the user can open. Returns the file name, a snippet of the text that matched, where it is and a link. Read a file it returns with microsoft365_read_file.",
         "requestBody": {
           "required": true,
           "content": {
@@ -81,6 +81,44 @@
         "responses": {
           "200": {
             "description": "Files",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/drives/{driveId}/items/{itemId}": {
+      "get": {
+        "operationId": "getFileInfo",
+        "summary": "The details of a file. Used by GenU itself to read the file; agents do not get this tool.",
+        "parameters": [
+          {
+            "name": "driveId",
+            "in": "path",
+            "required": true,
+            "description": "The id of the drive",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "itemId",
+            "in": "path",
+            "required": true,
+            "description": "The id of the file",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file",
             "content": {
               "application/json": {
                 "schema": {

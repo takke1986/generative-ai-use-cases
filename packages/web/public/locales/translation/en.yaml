@@ -47,12 +47,17 @@ agent_builder:
   approval_approve: Approve and run
   approval_approved: Approved. Running it.
   approval_attendees: Attendees
+  approval_cancel_title: This cancels the following event. Its attendees, if any, get a cancellation
+  approval_changes: What changes
   approval_channel_title: This posts the following to a team channel. Check it
   approval_chat_id: 'Chat: {{id}}'
   approval_chat_title: This sends the following message to a Teams chat. Check it
+  approval_comment: 'Message to the attendees: {{comment}}'
+  approval_current: The event now
   approval_decline: Cancel
   approval_declined: Cancelled. Tell the agent in the chat to change it.
   approval_expired: (This approval button has expired)
+  approval_location: Location
   approval_message: Approved
   approval_no: No
   approval_subject: Subject
@@ -63,6 +68,8 @@ agent_builder:
   approval_time: Time
   approval_title: This creates an event and sends invitations. Check the details
   approval_to: 'To: {{to}}'
+  approval_unknown_event: The event as it is now could not be checked. Cancel if you are not sure
+  approval_update_title: This changes the following event. Its attendees, if any, get an update
   approval_yes: Yes
   arguments: Arguments
   arguments_help: Package name or command arguments (space-separated)
